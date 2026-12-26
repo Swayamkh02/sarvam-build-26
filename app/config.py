@@ -17,13 +17,15 @@ class Settings:
     chat_model: str
     mock_mode: bool
     timeout_seconds: float
+    github_token: str | None
 
 
 def load_settings() -> Settings:
     return Settings(
         api_key=os.getenv("SARVAM_API_KEY") or None,
         base_url=(os.getenv("SARVAM_BASE_URL") or "https://api.sarvam.ai").rstrip("/"),
-        chat_model=os.getenv("SARVAM_CHAT_MODEL") or "sarvam-105b-conversations",
+        chat_model=os.getenv("SARVAM_CHAT_MODEL") or "sarvam-105b",
         mock_mode=os.getenv("MOCK_MODE", "false").strip().lower() in _TRUE_VALUES,
         timeout_seconds=float(os.getenv("SARVAM_TIMEOUT_SECONDS") or 30),
+        github_token=os.getenv("GITHUB_TOKEN") or None,
     )

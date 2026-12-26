@@ -4,44 +4,83 @@ Guide for AI agents and humans working in this repo. Keep it accurate and short.
 
 ## Project
 
-Solo entry for the **Sarvam AI Year-End Hackathon 2026**. Topic/track: **TBD** — fill in once chosen.
-Scoring favors real use of multiple Sarvam products, a working live link or demo, a clear README, and regular commits.
+**DevDrop** — "You build it. We make it drop." Solo entry for the **Sarvam AI Year-End Hackathon 2026**, track **Post More Online**.
+
+Turns a developer's real GitHub activity (plus an optional voice note) into social posts and a visual card, in English and 10 Indian languages. Every factual claim in a post is checked against the evidence (commits/PRs) and shown as verified / partial / contradicted / unsupported.
+
+Flow: repo → ingest facts → generate post (claims cite facts) → verify claims → edit/re-verify → translate → narrate → visual card (PNG).
+
+Scoring favors real use of multiple Sarvam products, a working live link or demo, a clear README, daily commits and posts. Hackathon ends **12 AM IST Dec 30** (last full day Dec 29).
+
+Detailed plan (local only, git-ignored): `docs/PLAN.md`.
 
 ## Rules
 
 1. **Docs live in `/docs`.** All plans, design notes and other markdown go there. Only `README.md` and `AGENTS.md` stay at the repo root. `/docs` is git-ignored (local only, never pushed).
 2. **Keep this file current.** Update AGENTS.md in the same change whenever the architecture changes or a feature is added/removed. Keep entries brief and factual.
-3. **No secrets in code or git.** `SARVAM_API_KEY` comes from the environment (`.env`, git-ignored). Never print or log it.
-4. **Credits are limited.** Test live Sarvam calls sparingly: prefer `MOCK_MODE=true`, use short prompts and small `max_tokens`, and make the minimum number of live calls needed to verify something.
+3. **No secrets in code or git.** `SARVAM_API_KEY` (and optional `GITHUB_TOKEN`) come from the environment (`.env`, git-ignored). Never print or log them. All Sarvam calls go through the backend, never the frontend.
+4. **Credits are limited (1,000).** Develop in `MOCK_MODE=true`. Make live Sarvam calls sparingly: short prompts, small `max_tokens`, the minimum number of calls to verify something.
 5. **Minimal changes.** No extra dependencies or scaffolding beyond what a feature needs. Update `requirements.txt` and the README env table when you add config.
-6. **Don't invent API details.** Check https://docs.sarvam.ai before writing against an endpoint.
+6. **Sarvam docs first.** Before writing or changing code that calls Sarvam, read https://docs.sarvam.ai/api/developer-tools/build-with-ai.md and look up every endpoint, parameter and model ID in the docs (append `.md` to a page URL). Don't rely on memory. Never use deprecated models (`saaras:v3`, `sarvam-m`, `sarvam-30b`).
+7. **Scope discipline.** Build only what `docs/PLAN.md` lists as MVP. Cut list is binding.
 
 ## Stack
 
-Not fixed yet. It will be decided once the topic is chosen. The current scaffold (Python, FastAPI, httpx, pydantic, python-dotenv, uvicorn) is a provisional starting point and can be changed or replaced.
+Chosen for DevDrop (can be revisited if a feature needs it):
+
+- **Backend:** Python 3.11+, FastAPI, httpx (async), pydantic, python-dotenv, uvicorn. Stateless, no database.
+- **Frontend (`frontend/`):** Vite + React (JavaScript), MUI v5 custom theme, lucide-react, html-to-image for PNG export. `fetch` for HTTP.
+- **Deploy:** FastAPI serves the built frontend, one service, one live link.
+- **Storage:** drafts/saved drops in the browser `localStorage`.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| `app/main.py` | FastAPI app: `/health`, `/api/smoke-test`, `SarvamError` → JSON handler |
-| `app/config.py` | `Settings` loaded from env (key, base URL, model, mock flag, timeout) |
-| `app/services/sarvam_client.py` | `SarvamClient`: chat implemented; Document AI, Prism, Saaras (STT), Bulbul (TTS) are `NotImplementedError` stubs |
-| `app/services/mock_fixtures.py` | Deterministic replies used when `MOCK_MODE=true` |
-| `app/cli.py` | CLI runner: `python -m app.cli "prompt"` |
-| `docs/` | Plans and documentation |
+| `app/main.py` | FastAPI routes (`/api/*`), `ApiError` handler, serves `frontend/dist` |
+| `app/config.py` | `Settings` from env (key, base URL, model, mock flag, timeout, `GITHUB_TOKEN`) |
+| `app/errors.py` | `ApiError`; every error is `{detail, code}` |
+| `app/schemas.py` | Pydantic request/response models |
+| `app/languages.py` | Supported language codes/names |
+| `app/services/sarvam_client.py` | `SarvamClient`: chat (v2, JSON schema), Prism decisions, STT, translate, TTS. Mock-aware |
+| `app/services/github_service.py` | Repo ingest to facts + stats (5 GitHub calls, 10-min in-memory cache) |
+| `app/services/claims.py` | Claim extraction + verification (metrics by code, others via Prism) |
+| `app/services/drops.py` | Post generation, shorten/expand/tone |
+| `app/services/localize.py` | Voice note, translation (chunked ≤1000 chars, number check), narration |
+| `app/services/mock_fixtures.py` | Deterministic data when `MOCK_MODE=true` (sample repo `demo/pixel-notes`) |
+| `app/cli.py` | `python -m app.cli "prompt"` |
+| `frontend/` | Vite + React + MUI. `src/api` fetch wrappers, `src/features/{create,editor,cards,mascot}`, `theme.js`. Build with `npm run build`; `dist/` is git-ignored |
 
-## Sarvam API facts (verified from docs)
+Create page (`features/create/`): `CreateDrop.jsx` (hero command bar, repo suggestions, validation), `Pickers.jsx` (story/platform tiles, language chips: up to 2 target languages), `ShapeDialog.jsx` (popup holding story, platform, languages and voice note, opened from the summary row under the command bar), `HeroMascot.jsx` (hidden on phones), `GenerationProgress.jsx` (Patch thinking plus real ingest summary), `VoiceRecorder.jsx`. Recent repos are kept in `localStorage` (`storage.js`). Saved drops show as capsule cards at the bottom of the same screen (the hero fills the viewport on desktop). The floating `MascotCompanion` is hidden on the create view.
 
-- Base URL `https://api.sarvam.ai`; chat: `POST /v1/chat/completions`.
-- Auth header: `api-subscription-key: <key>`.
-- Chat models: `sarvam-105b` (128K ctx, reasoning), `sarvam-105b-conversations` (32K ctx, conversational).
+Editor (`features/editor/`): two columns from 1100px (composer + brief `ClaimsPanel` strip | sticky `PreviewPanel`), stacked below. `PreviewPanel` merges translate and listen: language tabs (English, picked languages, "+ Language"), Natural/Code-mixed toggle, platform mock (`PostPreview`: dark X with over-280 highlight, light LinkedIn), flat "Post on X/LinkedIn" button (opens the intent/composer URL and also copies the text), Copy text, and `VoiceNote` (Bulbul narration of the text on screen in that language, with play and Download of the audio file). Clicking Post runs `ShareGate`: if any claim isn't verified (or the post changed since the last check) a popup lists them with Re-verify, Go back and edit, Post anyway.
+
+Mascot & Studio: `features/mascot/engine` contains the pixel art frame matrix sequences, `PixelCanvasRenderer` (crisp Canvas 2D/SVG/sprite-sheet), `useSpriteAnimation` controller, `gsapTimelines`, and `MascotStudio.jsx`. `features/cards/templates` provides 5 card templates (Achievement Drop, Build Spotlight, Dev Diary, Tech Bento, Mascot Drop).
+
+## Sarvam usage (verified from docs, Dec 26)
+
+| Product | Model | Endpoint | Used for | Key limit |
+|---|---|---|---|---|
+| Sarvam 105B chat | `sarvam-105b` | `POST /v2/chat/completions` (v1 is legacy; `reasoning_effort: null` to disable thinking) | Post generation, claim extraction, shorten/expand/tone | 128K ctx |
+| Saaras v4 STT | `saaras:v4` | `POST /speech-to-text` (multipart) | Voice note → context | 30 s per request |
+| Mayura translate | `mayura:v1` | `POST /translate` | Post → Indian languages (`modern-colloquial` / `code-mixed`) | 1000 chars per request |
+| Bulbul v4 Flash TTS | `bulbul:v4-flash` | `POST /text-to-speech` (base64 in `audios[0]`) | Audio narration | 2500 chars; always pass `speaker` |
+| Sarvam Prism | `sarvam-prism` | `POST /v2/systemone` | Claim verification (yes/no probability) | Text only; verify in English |
+
+- Base URL `https://api.sarvam.ai`; auth header `api-subscription-key`; `402` = out of credits (don't retry).
+- Languages: `hi-IN bn-IN ta-IN te-IN gu-IN kn-IN ml-IN mr-IN pa-IN od-IN en-IN`.
 
 ## Current status
 
-- Provisional scaffold done; chat call + mock mode implemented.
-- Project idea and stack: not chosen yet.
+- Backend MVP and frontend (Create, Editor, Card Studio) work end to end in mock mode, verified with a headless-browser run and PNG export.
+- Live Sarvam calls are not yet exercised (no key used in dev): run one live pass per feature before the demo.
+- Not done: deploy, public-link credit protection, voice recorder check in a real browser, Spotlight/Bento cards.
 
 ## Changelog
 
 - Initial scaffold (FastAPI app, Sarvam client wrapper, mock mode, CLI).
+- Project locked: DevDrop (Post More Online). Stack decided: FastAPI + Vite/React/MUI. Plan in `docs/PLAN.md`.
+- Dec 26: ingest, generate, verify, transform, voice-notes, translate, narrate routes; React UI (Create, Editor, Card Studio); Byte mascot hook and placeholder.
+- Dec 26: Pixel Mascot Animation Engine (Byte, Patch, Shield, Stack; Idle, Wave, Jump, Backflip, Celebrate, Dance) with crisp rendering, GSAP motion timelines, event orchestrator, Mascot Studio playground, and 5 Social Card templates with PNG export.
+- Dec 26: Create page redesign (command bar hero, story/platform/language pickers, generation progress, recent repos, "Last 24 hours" look-back). Options moved into a "Shape your drop" popup with a visible summary row; up to 2 languages, shown as quick-switch chips in the editor's Translate panel.
+- Dec 26: Editor redesign: realistic X and LinkedIn previews, translation and voice note (downloadable audio) merged into the preview, one-click share to X/LinkedIn behind a claim check popup, claims reduced to a brief strip.

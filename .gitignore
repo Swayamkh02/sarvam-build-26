@@ -27,3 +27,6 @@ docs/
 
 # Bob IDE local config
 .bob/
+
+# Frontend
+node_modules/

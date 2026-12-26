@@ -1,17 +1,43 @@
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.config import load_settings
-from app.services.sarvam_client import SarvamClient, SarvamError
+from app.errors import ApiError
+from app.languages import LANGUAGES
+from app.schemas import (
+    ConfigResponse,
+    GenerateRequest,
+    GenerateResponse,
+    IngestRequest,
+    IngestResponse,
+    LanguageOption,
+    NarrateRequest,
+    NarrateResponse,
+    TextResponse,
+    TranscribeResponse,
+    TransformRequest,
+    TranslateRequest,
+    TranslateResponse,
+    VerifyRequest,
+    VerifyResponse,
+)
+from app.services.claims import verify_text
+from app.services.drops import STORIES, generate_drop, transform_text
+from app.services.github_service import ingest_repo
+from app.services.localize import narrate_text, transcribe_voice, translate_post
+from app.services.sarvam_client import SarvamClient
 
 SMOKE_PROMPT = "Say hello in Hindi and English in one short sentence."
 
 settings = load_settings()
 client = SarvamClient(settings)
-app = FastAPI(title="Sarvam Hackathon 2026")
+app = FastAPI(title="DevDrop")
 
 
 class SmokeTestResponse(BaseModel):
@@ -20,17 +46,77 @@ class SmokeTestResponse(BaseModel):
     reply: str
 
 
-@app.exception_handler(SarvamError)
-async def sarvam_error_handler(_: Request, exc: SarvamError) -> JSONResponse:
+@app.exception_handler(ApiError)
+async def api_error_handler(_: Request, exc: ApiError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.message, "code": exc.code},
     )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    first = exc.errors()[0]
+    where = ".".join(str(p) for p in first["loc"] if p != "body")
+    return JSONResponse(
+        status_code=422,
+        content={"detail": f"{where}: {first['msg']}", "code": "invalid_request"},
+    )
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/config", response_model=ConfigResponse)
+async def get_config() -> ConfigResponse:
+    return ConfigResponse(
+        mock_mode=settings.mock_mode,
+        languages=[LanguageOption(code=c, name=n) for c, n in LANGUAGES],
+        platforms=["linkedin", "x"],
+        stories=[{"id": k, "label": v} for k, v in STORIES.items()],
+    )
+
+
+@app.post("/api/ingest", response_model=IngestResponse)
+async def ingest(request: IngestRequest) -> IngestResponse:
+    return await ingest_repo(settings, request.repo, request.days)
+
+
+@app.post("/api/drops/generate", response_model=GenerateResponse)
+async def generate(request: GenerateRequest) -> GenerateResponse:
+    return await generate_drop(client, request)
+
+
+@app.post("/api/claims/verify", response_model=VerifyResponse)
+async def verify(request: VerifyRequest) -> VerifyResponse:
+    return VerifyResponse(
+        claims=await verify_text(client, request.text, request.facts, request.stats)
+    )
+
+
+@app.post("/api/drops/transform", response_model=TextResponse)
+async def transform(request: TransformRequest) -> TextResponse:
+    return await transform_text(client, request)
+
+
+@app.post("/api/voice-notes", response_model=TranscribeResponse)
+async def transcribe(request: Request) -> TranscribeResponse:
+    """Body is the raw audio recording; its Content-Type names the format."""
+    return await transcribe_voice(
+        client, await request.body(), request.headers.get("content-type", "")
+    )
+
+
+@app.post("/api/translate", response_model=TranslateResponse)
+async def translate(request: TranslateRequest) -> TranslateResponse:
+    return await translate_post(client, request)
+
+
+@app.post("/api/narrate", response_model=NarrateResponse)
+async def narrate(request: NarrateRequest) -> NarrateResponse:
+    return await narrate_text(client, request)
 
 
 @app.get("/api/smoke-test", response_model=SmokeTestResponse)
@@ -41,3 +127,9 @@ async def smoke_test() -> SmokeTestResponse:
         model=settings.chat_model,
         reply=reply,
     )
+
+
+# Serve the built frontend (one service, one link). Mounted last so /api routes win.
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if FRONTEND_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

@@ -1,0 +1,218 @@
+import { palette } from "../../../theme";
+
+export const MASCOT_PALETTES = {
+  // Byte - The Purple Robot
+  byte: {
+    primary: palette.purple,
+    primaryDark: "#6C42E8",
+    primaryLight: "#BCA3FF",
+    accent: palette.pink,
+    highlight: palette.lime,
+    visor: palette.blue,
+    visorDark: "#1E3A5F",
+    eye: "#FFFFFF",
+    eyeGlow: palette.blue,
+    metal: "#3A315C",
+    shadow: "#120D22",
+    blush: "#FF5E97",
+    spark: "#FFE600",
+    particle: palette.pink,
+  },
+  // Patch - The Code Auditor / PR Cat Bot
+  patch: {
+    primary: "#FF9A3C",
+    primaryDark: "#D96818",
+    primaryLight: "#FFBE76",
+    accent: palette.lime,
+    highlight: "#FFEAA7",
+    visor: "#00CEC9",
+    visorDark: "#005655",
+    eye: "#FFFFFF",
+    eyeGlow: "#55EFC4",
+    metal: "#2D3436",
+    shadow: "#151819",
+    blush: "#FF7675",
+    spark: "#FD79A8",
+    particle: "#00CEC9",
+  },
+  // Shield - The Security Guardian Bot
+  shield: {
+    primary: palette.blue,
+    primaryDark: "#1B78A8",
+    primaryLight: "#A5E1FF",
+    accent: palette.amber,
+    highlight: "#E056FD",
+    visor: palette.amber,
+    visorDark: "#7A5200",
+    eye: "#FFFFFF",
+    eyeGlow: palette.amber,
+    metal: "#1E272E",
+    shadow: "#0B0F12",
+    blush: palette.pink,
+    spark: palette.amber,
+    particle: palette.blue,
+  },
+  // Stack - The Layered Builder Bot
+  stack: {
+    primary: palette.lime,
+    primaryDark: "#7FA827",
+    primaryLight: "#E4FF9E",
+    accent: palette.purple,
+    highlight: palette.pink,
+    visor: palette.purple,
+    visorDark: "#3F267A",
+    eye: "#FFFFFF",
+    eyeGlow: palette.lime,
+    metal: "#2C3A29",
+    shadow: "#111A10",
+    blush: palette.pink,
+    spark: palette.lime,
+    particle: palette.purple,
+  },
+};
+
+export const MASCOTS = {
+  byte: {
+    id: "byte",
+    name: "Byte",
+    title: "The Purple Robot",
+    role: "Lead Mascot & Code Shipper",
+    color: palette.purple,
+    badgeColor: "#9875FF",
+    description: "Your faithful AI companion who turns commits into drops and celebrates every ship.",
+    animations: ["idle", "wave", "jump", "backflip", "celebrate", "dance"],
+    defaultAnimation: "idle",
+  },
+  patch: {
+    id: "patch",
+    name: "Patch",
+    title: "The PR Cat Bot",
+    role: "Code Auditor & PR Reviewer",
+    color: "#FF9A3C",
+    badgeColor: "#FF9A3C",
+    description: "Digs deep into git history, reads every diff, and thinks before claiming anything.",
+    animations: ["thinking", "idle", "celebrate"],
+    defaultAnimation: "thinking",
+  },
+  shield: {
+    id: "shield",
+    name: "Shield",
+    title: "The Security Bot",
+    role: "Fact Guardian & Claim Verifier",
+    color: palette.blue,
+    badgeColor: "#65C7FF",
+    description: "Flags contradictions and protects your reputation with rock-solid verification.",
+    animations: ["warning", "idle", "celebrate"],
+    defaultAnimation: "warning",
+  },
+  stack: {
+    id: "stack",
+    name: "Stack",
+    title: "The Builder Bot",
+    role: "Story Architect & Layer Stacker",
+    color: palette.lime,
+    badgeColor: "#C7F36B",
+    description: "Assembles modular dev narratives, tech tags, and highlights into social drops.",
+    animations: ["celebrate", "idle", "wave"],
+    defaultAnimation: "celebrate",
+  },
+};
+
+export const ANIMATION_METADATA = {
+  idle: {
+    label: "Idle",
+    fps: 6,
+    loop: true,
+    description: "Subtle breathing, antenna glow, and calm eye blinks",
+  },
+  wave: {
+    label: "Wave",
+    fps: 8,
+    loop: true,
+    description: "Friendly wave gesture greeting the community",
+  },
+  jump: {
+    label: "Jump",
+    fps: 10,
+    loop: true,
+    description: "Crouch squash, thruster leap, floating apex, landing bounce",
+  },
+  backflip: {
+    label: "Backflip (360°)",
+    fps: 12,
+    loop: true,
+    description: "High-flying 360 degree spin with momentum spark",
+  },
+  celebrate: {
+    label: "Celebrate",
+    fps: 10,
+    loop: true,
+    description: "Victory pump, star sparkle burst, and double-handed cheer",
+  },
+  dance: {
+    label: "Dance Groove",
+    fps: 10,
+    loop: true,
+    description: "Rhythmic shuffle step, antenna wobble, and beat pulse",
+  },
+  thinking: {
+    label: "Thinking",
+    fps: 7,
+    loop: true,
+    description: "Analyzing code diffs with spinning inspection visor",
+  },
+  warning: {
+    label: "Warning React",
+    fps: 8,
+    loop: true,
+    description: "Defensive stance, alert beacon pulse, and shield flare",
+  },
+};
+
+export const MASCOT_EVENTS = {
+  POST_GENERATED: "post_generated",
+  MILESTONE_COMPLETED: "milestone_completed",
+  USER_ARRIVED: "user_arrived",
+  PR_ANALYSIS_STARTED: "pr_analysis_started",
+  SECURITY_WARNING: "security_warning",
+  STORY_CREATED: "story_created",
+};
+
+export const EVENT_BEHAVIORS = {
+  [MASCOT_EVENTS.POST_GENERATED]: {
+    mascot: "byte",
+    animation: "celebrate",
+    message: "Drop generated! All claims checked against commits.",
+    settleMs: 4500,
+  },
+  [MASCOT_EVENTS.MILESTONE_COMPLETED]: {
+    mascot: "byte",
+    animation: "backflip",
+    message: "Milestone reached! Ready to drop on social.",
+    settleMs: 4500,
+  },
+  [MASCOT_EVENTS.USER_ARRIVED]: {
+    mascot: "byte",
+    animation: "wave",
+    message: "Welcome to DevDrop! What did you ship today?",
+    settleMs: 5000,
+  },
+  [MASCOT_EVENTS.PR_ANALYSIS_STARTED]: {
+    mascot: "patch",
+    animation: "thinking",
+    message: "Patch is reading your PRs and commit diffs…",
+    settleMs: 4500,
+  },
+  [MASCOT_EVENTS.SECURITY_WARNING]: {
+    mascot: "shield",
+    animation: "warning",
+    message: "Shield flagged an unverified claim. Check the evidence drawer.",
+    settleMs: 5000,
+  },
+  [MASCOT_EVENTS.STORY_CREATED]: {
+    mascot: "stack",
+    animation: "celebrate",
+    message: "Stack assembled your story blocks into a crisp drop!",
+    settleMs: 4500,
+  },
+};

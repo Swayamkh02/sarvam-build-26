@@ -1,63 +1,73 @@
-# Project Title TBD
+# DevDrop
 
-> **Track:** TBD — Sarvam AI Year-End Hackathon 2026 (solo build)
+> **Track:** Post More Online — Sarvam AI Year-End Hackathon 2026 (solo build)
 
-One-line pitch goes here once the idea is locked.
+*You build it. We make it drop.* DevDrop turns your real GitHub activity into social posts and visual cards in English and Indian languages, and checks every claim against your commits.
 
-## Architecture
+## How it works
+
+repo → ingest facts → generate post (each claim cites facts) → verify claims → edit and re-verify → translate → listen → visual card (PNG).
 
 ```
-Client (curl / CLI)
-      │
-      ▼
-FastAPI app  ── app/main.py        routes: /health, /api/smoke-test
-      │
-      ▼
-SarvamClient ── app/services/sarvam_client.py   async httpx wrapper, timeouts, typed errors
-      │                 │
-      │                 └── MOCK_MODE=true → app/services/mock_fixtures.py (deterministic replies)
-      ▼
-Sarvam AI HTTPS API (https://api.sarvam.ai)
+React (Vite, MUI)  ──fetch /api──►  FastAPI  ──►  GitHub REST API (public repos)
+                                       │
+                                       └────────►  Sarvam AI (key stays on the server)
 ```
 
-- **Implemented:** chat completion (`POST /v1/chat/completions`).
-- **Stubbed (Day 2):** Document AI, Sarvam Prism, Saaras (STT), Bulbul (TTS).
-- **Mock mode:** with `MOCK_MODE=true` no network call is made and no API key is needed.
+| Step | Sarvam product | Endpoint |
+|---|---|---|
+| Write the post, extract claims, shorten/expand/tone | Sarvam 105B (`sarvam-105b`) | `POST /v2/chat/completions` |
+| Check each claim against commits/PRs | Sarvam Prism | `POST /v2/systemone` |
+| Voice note to text | Saaras v4 | `POST /speech-to-text` |
+| Translate into 10 Indian languages | Mayura (`mayura:v1`) | `POST /translate` |
+| Read the post aloud | Bulbul v4 Flash | `POST /text-to-speech` |
+
+Numeric claims (commit counts, active days…) are checked by code against stats computed from GitHub, not by a model.
+
+With `MOCK_MODE=true` every Sarvam call and the GitHub ingest return deterministic sample data (a made-up repo, `demo/pixel-notes`). No API key or network is needed.
 
 ## Setup
 
-Requires Python 3.11+.
+Requires Python 3.11+ and Node 18+.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # then set SARVAM_API_KEY in .env
+cd frontend && npm install && npm run build && cd ..
 ```
 
 ## Run
 
 ```bash
-# API server
+# App (API + built frontend) at http://127.0.0.1:8000
 uvicorn app.main:app --reload
 
-# or the CLI runner
+# Frontend dev server with hot reload (proxies /api to :8000) at http://localhost:5173
+cd frontend && npm run dev
+
+# CLI chat runner
 python -m app.cli "Say hello in Tamil"
 ```
 
-No API key yet? Run in mock mode: `MOCK_MODE=true uvicorn app.main:app --reload`
+No API key yet? `MOCK_MODE=true uvicorn app.main:app --reload`
 
-## Smoke test
+## API
 
-```bash
-curl http://127.0.0.1:8000/api/smoke-test
-```
+All under `/api`. Errors are always `{"detail": str, "code": str|null}`.
 
-Expected shape:
-
-```json
-{"mode": "live", "model": "sarvam-105b-conversations", "reply": "..."}
-```
+| Route | Purpose |
+|---|---|
+| `GET /api/config` | Mock flag, languages, platforms, stories |
+| `POST /api/ingest` | `{repo, days}` → facts + stats from GitHub |
+| `POST /api/drops/generate` | facts + story + platform → post + verified claims |
+| `POST /api/claims/verify` | Re-check edited text |
+| `POST /api/drops/transform` | shorten / expand / tone |
+| `POST /api/voice-notes` | Raw audio body (≤30 s) → transcript |
+| `POST /api/translate` | Post → Indian language (`numbers_preserved` flag) |
+| `POST /api/narrate` | Text → base64 audio |
+| `GET /api/smoke-test` | Checks the Sarvam key |
 
 ## Environment variables
 
@@ -66,5 +76,6 @@ Expected shape:
 | `SARVAM_API_KEY` | live mode | — | Sarvam API subscription key. Never commit it. |
 | `MOCK_MODE` | no | `false` | `true` returns deterministic fixtures, no network. |
 | `SARVAM_BASE_URL` | no | `https://api.sarvam.ai` | Sarvam API base URL. |
-| `SARVAM_CHAT_MODEL` | no | `sarvam-105b-conversations` | Chat model (`sarvam-105b` or `sarvam-105b-conversations`). |
+| `SARVAM_CHAT_MODEL` | no | `sarvam-105b` | Chat model (`sarvam-105b` or `sarvam-105b-conversations`). |
+| `GITHUB_TOKEN` | no | — | Raises the GitHub API limit from 60 to 5000 requests/hour. |
 | `SARVAM_TIMEOUT_SECONDS` | no | `30` | Per-request timeout (connect timeout is 5s). |
