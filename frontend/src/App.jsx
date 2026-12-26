@@ -88,6 +88,7 @@ export default function App() {
           <CardStudio
             config={config}
             drop={drop}
+            setDrop={setDrop}
             onBack={() => setView(drop ? "editor" : "create")}
           />
         )}

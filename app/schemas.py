@@ -80,10 +80,20 @@ class GenerateRequest(BaseModel):
     repo_name: str | None = Field(default=None, max_length=200)
 
 
+class CardContent(BaseModel):
+    """Text for the social card, written alongside the post. Highlights only come from verified claims."""
+
+    title: str
+    tagline: str
+    highlights: list[str]
+    tags: list[str]
+
+
 class GenerateResponse(BaseModel):
     post: str
     claims: list[Claim]
     facts: list[Fact]  # request facts plus the user_context fact, if any
+    card: CardContent
 
 
 class VerifyRequest(BaseModel):

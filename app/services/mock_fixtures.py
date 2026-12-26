@@ -94,6 +94,16 @@ MOCK_POST_LINKEDIN = {
         {"id": "C6", "text": "CI runs on every push", "type": "tech",
          "fact_ids": ["F7"], "metric_name": "none", "metric_value": 0},
     ],
+    "card": {
+        "title": "Pixel Notes",
+        "tagline": "Notes that work offline",
+        "highlights": [
+            {"text": "Offline sync queue replays edits", "claim_id": "C1"},
+            {"text": "Fixed the empty-title crash", "claim_id": "C2"},
+            {"text": "Search moved to SQLite FTS5", "claim_id": "C3"},
+        ],
+        "tags": ["sqlite", "offline", "buildinpublic"],
+    },
 }
 
 MOCK_POST_X = {
@@ -113,6 +123,16 @@ MOCK_POST_X = {
         {"id": "C5", "text": "4 active days", "type": "metric",
          "fact_ids": [], "metric_name": "active_days", "metric_value": 4},
     ],
+    "card": {
+        "title": "Pixel Notes",
+        "tagline": "Notes that work offline",
+        "highlights": [
+            {"text": "Offline sync queue shipped", "claim_id": "C1"},
+            {"text": "Empty-title crash fixed", "claim_id": "C2"},
+            {"text": "Search now on SQLite FTS5", "claim_id": "C3"},
+        ],
+        "tags": ["sqlite", "offline", "buildinpublic"],
+    },
 }
 
 

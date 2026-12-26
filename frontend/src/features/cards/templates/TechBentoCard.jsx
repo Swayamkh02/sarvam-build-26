@@ -1,5 +1,6 @@
 import { fonts, palette } from "../../../theme";
 import { PixelCanvasRenderer } from "../../mascot/engine/PixelCanvasRenderer";
+import { CARD_FORMATS } from "./formats";
 
 export const CARD_SIZE = 1080;
 
@@ -12,7 +13,7 @@ const METRIC_LABELS = {
   files_changed: "Files Changed",
 };
 
-export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef }) {
+export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef, format = "square" }) {
   const {
     mascot = "stack",
     animation = "celebrate",
@@ -20,33 +21,44 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
     size = 140,
   } = mascotConfig;
 
+  const formatConfig = CARD_FORMATS[format] || CARD_FORMATS.square;
+  const isStory = format === "story";
+  const isPortrait = format === "portrait";
+
   return (
     <div
       ref={cardRef}
       style={{
-        width: CARD_SIZE,
-        height: CARD_SIZE,
+        width: formatConfig.width,
+        height: formatConfig.height,
         boxSizing: "border-box",
-        padding: 56,
+        padding: isStory ? "72px 56px" : isPortrait ? "60px 48px" : 56,
         background: "#141024",
         color: palette.text,
         fontFamily: fonts.ui,
         display: "flex",
         flexDirection: "column",
-        gap: 20,
+        gap: isStory ? 24 : 20,
         position: "relative",
         overflow: "hidden",
       }}
     >
-      {/* Top Bento Row */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 20, flex: "1.2" }}>
+      {/* Top Bento Section (In story mode, split into stacked cards or 2x1) */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: isStory ? "1fr" : "1.4fr 1fr",
+          gap: 20,
+          flex: isStory ? "none" : "1.2",
+        }}
+      >
         {/* Bento Tile 1: Title & Hero Info */}
         <div
           style={{
             background: "linear-gradient(135deg, rgba(152,117,255,0.22), rgba(33,27,54,0.9))",
             border: `2px solid ${palette.purple}`,
             borderRadius: 20,
-            padding: 36,
+            padding: isStory ? 44 : 36,
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
@@ -68,11 +80,11 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
                 marginBottom: 16,
               }}
             >
-              ▼ BENTO DEVDROP
+              {isStory ? "▼ INSTAGRAM STORY BENTO" : "▼ BENTO DEVDROP"}
             </div>
             <div
               style={{
-                fontSize: 58,
+                fontSize: isStory ? 68 : 58,
                 fontWeight: 800,
                 lineHeight: 1.08,
                 letterSpacing: "-0.03em",
@@ -81,12 +93,12 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
             >
               {fields.title}
             </div>
-            <div style={{ marginTop: 10, fontSize: 24, color: palette.pink, fontWeight: 600 }}>
+            <div style={{ marginTop: 10, fontSize: isStory ? 28 : 24, color: palette.pink, fontWeight: 600 }}>
               {fields.subtitle}
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 20 }}>
             {fields.tags.map((tag) => (
               <span
                 key={tag}
@@ -111,7 +123,7 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
             background: "linear-gradient(135deg, rgba(199,243,107,0.15), rgba(33,27,54,0.9))",
             border: `2px solid ${palette.lime}`,
             borderRadius: 20,
-            padding: 30,
+            padding: isStory ? 36 : 30,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -141,7 +153,7 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
             mascot={mascot}
             animation={animation}
             frameIndex={frameIndex}
-            size={size}
+            size={isStory ? size * 1.15 : size}
             renderMode="svg"
           />
 
@@ -160,7 +172,13 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
 
       {/* Middle Bento Row: Metrics Trio */}
       {metrics.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: isStory ? "1fr" : "repeat(3, 1fr)",
+            gap: isStory ? 16 : 20,
+          }}
+        >
           {metrics.map((m) => (
             <div
               key={m.name}
@@ -168,16 +186,17 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
                 background: "rgba(255, 255, 255, 0.04)",
                 border: `1px solid rgba(255, 255, 255, 0.1)`,
                 borderRadius: 16,
-                padding: "20px 24px",
+                padding: isStory ? "20px 28px" : "20px 24px",
                 display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
+                flexDirection: isStory ? "row" : "column",
+                alignItems: isStory ? "center" : undefined,
+                justifyContent: isStory ? "space-between" : "center",
               }}
             >
               <div
                 style={{
                   fontFamily: fonts.mono,
-                  fontSize: 48,
+                  fontSize: isStory ? 44 : 48,
                   fontWeight: 700,
                   color: palette.lime,
                   lineHeight: 1,
@@ -185,7 +204,7 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
               >
                 {m.value}
               </div>
-              <div style={{ fontSize: 18, color: palette.textMuted, marginTop: 6, fontWeight: 500 }}>
+              <div style={{ fontSize: isStory ? 22 : 18, color: palette.textMuted, marginTop: isStory ? 0 : 6, fontWeight: 500 }}>
                 {METRIC_LABELS[m.name] || m.name}
               </div>
             </div>
@@ -199,14 +218,14 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
           background: "rgba(255, 255, 255, 0.04)",
           border: `1px solid ${palette.border}`,
           borderRadius: 20,
-          padding: 32,
-          flex: "1",
+          padding: isStory ? 40 : 32,
+          flex: isStory ? "none" : "1",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
         }}
       >
-        <div style={{ display: "grid", gap: 14 }}>
+        <div style={{ display: "grid", gap: isStory ? 20 : 14 }}>
           {fields.bullets.filter(Boolean).map((bullet, i) => (
             <div
               key={i}
@@ -214,7 +233,7 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
                 display: "flex",
                 alignItems: "center",
                 gap: 16,
-                fontSize: 26,
+                fontSize: isStory ? 28 : 26,
                 lineHeight: 1.3,
               }}
             >
@@ -239,7 +258,7 @@ export function TechBentoCard({ fields, metrics = [], allVerified, mascotConfig 
             justifyContent: "space-between",
             paddingTop: 16,
             borderTop: `1px solid ${palette.border}`,
-            marginTop: 16,
+            marginTop: 20,
           }}
         >
           <span style={{ fontFamily: fonts.mono, fontSize: 18, color: palette.textMuted }}>

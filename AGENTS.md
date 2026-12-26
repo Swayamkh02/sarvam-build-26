@@ -29,7 +29,7 @@ Detailed plan (local only, git-ignored): `docs/PLAN.md`.
 Chosen for DevDrop (can be revisited if a feature needs it):
 
 - **Backend:** Python 3.11+, FastAPI, httpx (async), pydantic, python-dotenv, uvicorn. Stateless, no database.
-- **Frontend (`frontend/`):** Vite + React (JavaScript), MUI v5 custom theme, lucide-react, html-to-image for PNG export. `fetch` for HTTP.
+- **Frontend (`frontend/`):** Vite + React (JavaScript), MUI v5 custom theme, lucide-react, html-to-image for PNG export, gifenc for GIF export. `fetch` for HTTP.
 - **Deploy:** FastAPI serves the built frontend, one service, one live link.
 - **Storage:** drafts/saved drops in the browser `localStorage`.
 
@@ -45,7 +45,7 @@ Chosen for DevDrop (can be revisited if a feature needs it):
 | `app/services/sarvam_client.py` | `SarvamClient`: chat (v2, JSON schema), Prism decisions, STT, translate, TTS. Mock-aware |
 | `app/services/github_service.py` | Repo ingest to facts + stats (5 GitHub calls, 10-min in-memory cache) |
 | `app/services/claims.py` | Claim extraction + verification (metrics by code, others via Prism) |
-| `app/services/drops.py` | Post generation, shorten/expand/tone |
+| `app/services/drops.py` | Post generation, shorten/expand/tone. The same generate call also returns the card text (`CardContent`); `build_card()` keeps only highlights backed by verified/user-stated claims, rejects invented numbers and falls back to checked claims, never filler |
 | `app/services/localize.py` | Voice note, translation (chunked ≤1000 chars, number check), narration |
 | `app/services/mock_fixtures.py` | Deterministic data when `MOCK_MODE=true` (sample repo `demo/pixel-notes`) |
 | `app/cli.py` | `python -m app.cli "prompt"` |
@@ -56,6 +56,8 @@ Create page (`features/create/`): `CreateDrop.jsx` (hero command bar, repo sugge
 Editor (`features/editor/`): two columns from 1100px (composer + brief `ClaimsPanel` strip | sticky `PreviewPanel`), stacked below. `PreviewPanel` merges translate and listen: language tabs (English, picked languages, "+ Language"), Natural/Code-mixed toggle, platform mock (`PostPreview`: dark X with over-280 highlight, light LinkedIn), flat "Post on X/LinkedIn" button (opens the intent/composer URL and also copies the text), Copy text, and `VoiceNote` (Bulbul narration of the text on screen in that language, with play and Download of the audio file). Clicking Post runs `ShareGate`: if any claim isn't verified (or the post changed since the last check) a popup lists them with Re-verify, Go back and edit, Post anyway.
 
 Mascot & Studio: `features/mascot/engine` contains the pixel art frame matrix sequences, `PixelCanvasRenderer` (crisp Canvas 2D/SVG/sprite-sheet), `useSpriteAnimation` controller, `gsapTimelines`, and `MascotStudio.jsx`. `features/cards/templates` provides 5 card templates (Achievement Drop, Build Spotlight, Dev Diary, Tech Bento, Mascot Drop).
+
+Card Studio (`features/cards/CardStudio.jsx`): fields start from `drop.card` (generated with the post, no extra AI call); older drops fall back to checked claims only. Layout: 5 live template thumbnails (radiogroup), sticky large preview, tabs for content and mascot, a "Share it" panel (`editor/share.js`: branded Post on X and Post on LinkedIn buttons; when claims are unverified/stale it lists them with "Review claims in the editor" and a muted "Post anyway: X / LinkedIn"; Copy post text). Downloads: PNG (1080²) and GIF (540², one mascot loop: each frame rendered with `html-to-image`, encoded with `gifenc`). "Refresh highlights from checked claims" is local, no AI. Studio state is stored on `drop.studio` so Editor → Card → Editor loses nothing.
 
 ## Sarvam usage (verified from docs, Dec 26)
 
@@ -84,3 +86,5 @@ Mascot & Studio: `features/mascot/engine` contains the pixel art frame matrix se
 - Dec 26: Pixel Mascot Animation Engine (Byte, Patch, Shield, Stack; Idle, Wave, Jump, Backflip, Celebrate, Dance) with crisp rendering, GSAP motion timelines, event orchestrator, Mascot Studio playground, and 5 Social Card templates with PNG export.
 - Dec 26: Create page redesign (command bar hero, story/platform/language pickers, generation progress, recent repos, "Last 24 hours" look-back). Options moved into a "Shape your drop" popup with a visible summary row; up to 2 languages, shown as quick-switch chips in the editor's Translate panel.
 - Dec 26: Editor redesign: realistic X and LinkedIn previews, translation and voice note (downloadable audio) merged into the preview, one-click share to X/LinkedIn behind a claim check popup, claims reduced to a brief strip.
+- Dec 26: Card text is generated with the post (`CardContent`, `build_card`) and Card Studio reworked: live template thumbnails, sticky preview, share panel, state kept across Editor and Card. Removed hardcoded filler highlights.
+- Dec 26: Card Studio: Download GIF (mascot loop), both X and LinkedIn share buttons, and the unverified-claims warning now lists the claims.

@@ -1,5 +1,6 @@
 import { fonts, palette } from "../../../theme";
 import { PixelCanvasRenderer } from "../../mascot/engine/PixelCanvasRenderer";
+import { CARD_FORMATS } from "./formats";
 
 export const CARD_SIZE = 1080;
 
@@ -12,7 +13,7 @@ const METRIC_LABELS = {
   files_changed: "files changed",
 };
 
-export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef }) {
+export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef, format = "square" }) {
   const {
     mascot = "patch",
     animation = "thinking",
@@ -21,14 +22,18 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
     placement = "bottom-right",
   } = mascotConfig;
 
+  const formatConfig = CARD_FORMATS[format] || CARD_FORMATS.square;
+  const isStory = format === "story";
+  const isPortrait = format === "portrait";
+
   return (
     <div
       ref={cardRef}
       style={{
-        width: CARD_SIZE,
-        height: CARD_SIZE,
+        width: formatConfig.width,
+        height: formatConfig.height,
         boxSizing: "border-box",
-        padding: 56,
+        padding: isStory ? "72px 56px" : isPortrait ? "60px 48px" : 56,
         background: "#0E0C18",
         color: palette.text,
         fontFamily: fonts.mono,
@@ -56,7 +61,7 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
           display: "flex",
           alignItems: "center",
           gap: 12,
-          padding: "16px 24px",
+          padding: isStory ? "20px 28px" : "16px 24px",
           background: "rgba(255, 255, 255, 0.05)",
           borderRadius: "14px 14px 0 0",
           border: `1px solid ${palette.border}`,
@@ -69,21 +74,21 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
           <div style={{ width: 14, height: 14, borderRadius: "50%", background: "#FFBD2E" }} />
           <div style={{ width: 14, height: 14, borderRadius: "50%", background: "#27C93F" }} />
         </div>
-        <div style={{ marginLeft: 16, fontSize: 18, color: palette.textMuted }}>
-          spotlight ~ {fields.title.toLowerCase().replace(/\s+/g, "-")} — main (git)
+        <div style={{ marginLeft: 16, fontSize: isStory ? 20 : 18, color: palette.textMuted }}>
+          spotlight ~ {fields.title.toLowerCase().replace(/\s+/g, "-")} — {isStory ? "story" : "main"} (git)
         </div>
         <div style={{ flex: 1 }} />
         <div
           style={{
             fontFamily: fonts.pixel,
-            fontSize: 12,
+            fontSize: isStory ? 14 : 12,
             color: palette.lime,
             padding: "4px 12px",
             background: "rgba(199, 243, 107, 0.15)",
             borderRadius: 6,
           }}
         >
-          BUILD SPOTLIGHT
+          {isStory ? "STORY SPOTLIGHT" : "BUILD SPOTLIGHT"}
         </div>
       </div>
 
@@ -91,7 +96,7 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
       <div
         style={{
           flex: 1,
-          padding: 44,
+          padding: isStory ? 52 : 44,
           background: "rgba(23, 19, 38, 0.9)",
           borderRadius: "0 0 14px 14px",
           border: `1px solid ${palette.border}`,
@@ -104,11 +109,11 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
       >
         {/* Repo Header */}
         <div>
-          <div style={{ color: palette.blue, fontSize: 24, fontWeight: 600 }}>$ git log --spotlight</div>
+          <div style={{ color: palette.blue, fontSize: isStory ? 28 : 24, fontWeight: 600 }}>$ git log --spotlight</div>
           <div
             style={{
               fontFamily: fonts.ui,
-              fontSize: 68,
+              fontSize: isStory ? 76 : 68,
               fontWeight: 800,
               lineHeight: 1.1,
               marginTop: 12,
@@ -118,7 +123,7 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
           >
             {fields.title}
           </div>
-          <div style={{ fontSize: 28, color: palette.pink, marginTop: 8 }}>
+          <div style={{ fontSize: isStory ? 32 : 28, color: palette.pink, marginTop: 8 }}>
             // {fields.subtitle}
           </div>
         </div>
@@ -126,12 +131,12 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
         {/* Commit / Diff Highlights Box */}
         <div
           style={{
-            marginTop: 32,
+            marginTop: isStory ? 44 : 32,
             display: "grid",
-            gap: 16,
+            gap: isStory ? 22 : 16,
             background: "rgba(0, 0, 0, 0.35)",
-            padding: "24px 28px",
-            borderRadius: 12,
+            padding: isStory ? "28px 32px" : "24px 28px",
+            borderRadius: 14,
             border: "1px solid rgba(255, 255, 255, 0.06)",
           }}
         >
@@ -142,7 +147,7 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
                 display: "flex",
                 alignItems: "flex-start",
                 gap: 16,
-                fontSize: 26,
+                fontSize: isStory ? 30 : 26,
                 lineHeight: 1.35,
               }}
             >
@@ -156,20 +161,30 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
 
         {/* Metrics Row */}
         {metrics.length > 0 && (
-          <div style={{ display: "flex", gap: 16, marginBottom: 28 }}>
+          <div
+            style={{
+              display: "flex",
+              gap: 16,
+              marginBottom: isStory ? 36 : 28,
+              ...(isStory ? { flexDirection: "column" } : {}),
+            }}
+          >
             {metrics.map((m) => (
               <div
                 key={m.name}
                 style={{
                   flex: 1,
-                  padding: "16px 20px",
+                  padding: isStory ? "18px 24px" : "16px 20px",
                   background: "rgba(101, 199, 255, 0.08)",
                   border: `1px solid ${palette.blue}`,
                   borderRadius: 10,
+                  display: isStory ? "flex" : "block",
+                  alignItems: isStory ? "center" : undefined,
+                  justifyContent: isStory ? "space-between" : undefined,
                 }}
               >
-                <div style={{ fontSize: 44, fontWeight: 700, color: palette.blue }}>{m.value}</div>
-                <div style={{ fontSize: 18, color: palette.textMuted, marginTop: 4 }}>
+                <div style={{ fontSize: isStory ? 42 : 44, fontWeight: 700, color: palette.blue }}>{m.value}</div>
+                <div style={{ fontSize: isStory ? 20 : 18, color: palette.textMuted, marginTop: isStory ? 0 : 4 }}>
                   {METRIC_LABELS[m.name] || m.name}
                 </div>
               </div>
@@ -203,7 +218,7 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
           ))}
           <span style={{ flex: 1 }} />
           {allVerified && (
-            <span style={{ fontSize: 18, color: palette.lime }}>
+            <span style={{ fontSize: isStory ? 20 : 18, color: palette.lime }}>
               [PASS] git verify-tree: 100% matched
             </span>
           )}
@@ -215,12 +230,12 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
         style={{
           position: "absolute",
           ...(placement === "top-right"
-            ? { top: 90, right: 90 }
+            ? { top: isStory ? 100 : 90, right: 90 }
             : placement === "bottom-left"
-            ? { bottom: 120, left: 80 }
+            ? { bottom: isStory ? 140 : 120, left: 80 }
             : placement === "center"
             ? { top: "50%", right: 90, transform: "translateY(-50%)" }
-            : { bottom: 110, right: 80 }),
+            : { bottom: isStory ? 140 : 110, right: 80 }),
           zIndex: 4,
           filter: "drop-shadow(0 8px 24px rgba(0,0,0,0.5))",
         }}
@@ -229,7 +244,7 @@ export function BuildSpotlightCard({ fields, metrics = [], allVerified, mascotCo
           mascot={mascot}
           animation={animation}
           frameIndex={frameIndex}
-          size={size}
+          size={isStory && placement === "bottom-right" ? size * 1.1 : size}
           renderMode="svg"
         />
       </div>

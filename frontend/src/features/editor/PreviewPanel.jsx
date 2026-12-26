@@ -19,22 +19,7 @@ import { palette } from "../../theme";
 import { useMascotEvents } from "../mascot/useMascotEvents";
 import { VoiceNote } from "./VoiceNote";
 import { PostPreview } from "./PostPreview";
-
-// Flat, platform-coloured buttons so it's obvious where the post is going.
-const SHARE = {
-  x: {
-    label: "Post on X",
-    url: (t) => `https://x.com/intent/post?text=${encodeURIComponent(t)}`,
-    style: { bgcolor: "#fff", color: "#000" },
-    hover: { bgcolor: "#E7E9EA" },
-  },
-  linkedin: {
-    label: "Post on LinkedIn",
-    url: (t) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(t)}`,
-    style: { bgcolor: "#0A66C2", color: "#fff" },
-    hover: { bgcolor: "#004182" },
-  },
-};
+import { buttonSx, openComposer, SHARE } from "./share";
 
 // The post as readers will see it, in English or any translated language, with listen and share.
 export function PreviewPanel({ config, drop, beforeShare, onToast }) {
@@ -94,14 +79,8 @@ export function PreviewPanel({ config, drop, beforeShare, onToast }) {
   }
 
   async function share(platform) {
-    // LinkedIn's prefill is unreliable, so the text is always copied as well.
-    try {
-      await navigator.clipboard.writeText(shown);
-    } catch {
-      /* the composer link still opens */
-    }
-    window.open(SHARE[platform].url(shown), "_blank", "noopener,noreferrer");
-    onToast(`Opening ${platform === "x" ? "X" : "LinkedIn"}. The text is copied too, paste it if the box is empty.`);
+    await openComposer(platform, shown);
+    onToast(`Opening ${SHARE[platform].name}. The text is copied too, paste it if the box is empty.`);
   }
 
   const canShare = !!shown.trim() && !busy;
@@ -210,13 +189,7 @@ export function PreviewPanel({ config, drop, beforeShare, onToast }) {
           variant="contained"
           disabled={!canShare}
           onClick={() => beforeShare(() => share(drop.platform))}
-          sx={{
-            ...SHARE[drop.platform]?.style,
-            boxShadow: "none",
-            fontWeight: 700,
-            px: 2.5,
-            "&:hover": { ...SHARE[drop.platform]?.hover, boxShadow: "none" },
-          }}
+          sx={buttonSx(drop.platform)}
         >
           {SHARE[drop.platform]?.label ?? "Share"}
         </Button>

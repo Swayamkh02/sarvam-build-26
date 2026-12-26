@@ -1,5 +1,6 @@
 import { fonts, palette } from "../../../theme";
 import { PixelCanvasRenderer } from "../../mascot/engine/PixelCanvasRenderer";
+import { CARD_FORMATS } from "./formats";
 
 export const CARD_SIZE = 1080;
 
@@ -12,7 +13,7 @@ const METRIC_LABELS = {
   files_changed: "Files Shipped",
 };
 
-export function AchievementCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef }) {
+export function AchievementCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef, format = "square" }) {
   const {
     mascot = "byte",
     animation = "celebrate",
@@ -21,15 +22,19 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
     placement = "bottom-right",
   } = mascotConfig;
 
+  const formatConfig = CARD_FORMATS[format] || CARD_FORMATS.square;
+  const isStory = format === "story";
+  const isPortrait = format === "portrait";
+
   return (
     <div
       ref={cardRef}
       style={{
-        width: CARD_SIZE,
-        height: CARD_SIZE,
+        width: formatConfig.width,
+        height: formatConfig.height,
         boxSizing: "border-box",
-        padding: 68,
-        background: `radial-gradient(900px 600px at 100% 0%, rgba(199,243,107,0.22), transparent 60%), radial-gradient(800px 500px at 0% 100%, rgba(152,117,255,0.35), transparent 60%), #130F20`,
+        padding: isStory ? "84px 64px" : isPortrait ? "68px 56px" : 64,
+        background: `radial-gradient(${isStory ? "1100px 900px" : "900px 600px"} at 100% 0%, rgba(199,243,107,0.22), transparent 60%), radial-gradient(${isStory ? "1000px 800px" : "800px 500px"} at 0% 100%, rgba(152,117,255,0.35), transparent 60%), #130F20`,
         color: palette.text,
         fontFamily: fonts.ui,
         display: "flex",
@@ -42,9 +47,9 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
       <div
         style={{
           position: "absolute",
-          inset: 20,
+          inset: isStory ? "32px 24px" : 20,
           border: `3px solid rgba(199, 243, 107, 0.45)`,
-          borderRadius: 16,
+          borderRadius: isStory ? 24 : 16,
           boxShadow: `inset 0 0 40px rgba(152,117,255,0.15)`,
           pointerEvents: "none",
         }}
@@ -65,7 +70,7 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
         >
           <span style={{ fontFamily: fonts.pixel, fontSize: 18, color: palette.lime }}>★</span>
           <span style={{ fontFamily: fonts.pixel, fontSize: 16, color: palette.lime, letterSpacing: 2 }}>
-            ACHIEVEMENT UNLOCKED // PRO SHIPPER
+            {isStory ? "INSTAGRAM STORY // PRO SHIPPER" : "ACHIEVEMENT UNLOCKED // PRO SHIPPER"}
           </span>
         </div>
         <div style={{ fontFamily: fonts.mono, fontSize: 20, color: palette.textMuted }}>
@@ -74,10 +79,10 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
       </div>
 
       {/* Title & Subtitle */}
-      <div style={{ marginTop: 44, zIndex: 2 }}>
+      <div style={{ marginTop: isStory ? 64 : 40, zIndex: 2 }}>
         <div
           style={{
-            fontSize: 76,
+            fontSize: isStory ? 84 : 72,
             fontWeight: 800,
             lineHeight: 1.05,
             letterSpacing: "-0.03em",
@@ -88,13 +93,13 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
         >
           {fields.title}
         </div>
-        <div style={{ marginTop: 14, fontSize: 32, color: palette.pink, fontWeight: 600 }}>
+        <div style={{ marginTop: 14, fontSize: isStory ? 34 : 30, color: palette.pink, fontWeight: 600 }}>
           {fields.subtitle}
         </div>
       </div>
 
       {/* Highlight Bullet Points */}
-      <div style={{ marginTop: 36, display: "grid", gap: 18, zIndex: 2 }}>
+      <div style={{ marginTop: isStory ? 48 : 32, display: "grid", gap: isStory ? 24 : 16, zIndex: 2 }}>
         {fields.bullets.filter(Boolean).map((bullet, i) => (
           <div
             key={i}
@@ -102,25 +107,25 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
               display: "flex",
               alignItems: "center",
               gap: 20,
-              padding: "14px 22px",
+              padding: isStory ? "18px 26px" : "14px 22px",
               background: "rgba(255, 255, 255, 0.04)",
-              borderRadius: 12,
+              borderRadius: 14,
               border: "1px solid rgba(255, 255, 255, 0.08)",
-              fontSize: 30,
+              fontSize: isStory ? 32 : 28,
               lineHeight: 1.3,
             }}
           >
             <span
               style={{
-                width: 24,
-                height: 24,
+                width: 26,
+                height: 26,
                 borderRadius: "50%",
                 background: palette.lime,
                 color: palette.ink,
                 display: "grid",
                 placeItems: "center",
                 fontFamily: fonts.mono,
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: 700,
                 flex: "none",
               }}
@@ -136,23 +141,34 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
 
       {/* Big Metric Showcase Grid */}
       {metrics.length > 0 && (
-        <div style={{ display: "flex", gap: 20, marginBottom: 28, zIndex: 2 }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 20,
+            marginBottom: isStory ? 44 : 28,
+            zIndex: 2,
+            ...(isStory ? { flexDirection: "column" } : {}),
+          }}
+        >
           {metrics.map((m) => (
             <div
               key={m.name}
               style={{
                 flex: 1,
-                padding: "22px 26px",
+                padding: isStory ? "20px 28px" : "20px 24px",
                 background: "linear-gradient(180deg, rgba(152,117,255,0.18), rgba(33,27,54,0.8))",
                 border: `2px solid ${palette.purple}`,
                 borderRadius: 16,
                 boxShadow: `0 8px 30px rgba(0,0,0,0.3)`,
+                display: isStory ? "flex" : "block",
+                alignItems: isStory ? "center" : undefined,
+                justifyContent: isStory ? "space-between" : undefined,
               }}
             >
               <div
                 style={{
                   fontFamily: fonts.mono,
-                  fontSize: 54,
+                  fontSize: isStory ? 48 : 50,
                   fontWeight: 700,
                   color: palette.lime,
                   lineHeight: 1,
@@ -162,9 +178,9 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
               </div>
               <div
                 style={{
-                  fontSize: 22,
+                  fontSize: isStory ? 24 : 20,
                   color: palette.textMuted,
-                  marginTop: 8,
+                  marginTop: isStory ? 0 : 8,
                   fontWeight: 500,
                   textTransform: "uppercase",
                   letterSpacing: 1,
@@ -218,12 +234,12 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
         style={{
           position: "absolute",
           ...(placement === "top-right"
-            ? { top: 72, right: 72 }
+            ? { top: isStory ? 100 : 72, right: isStory ? 72 : 72 }
             : placement === "bottom-left"
-            ? { bottom: 100, left: 60 }
+            ? { bottom: isStory ? 140 : 100, left: 60 }
             : placement === "center"
             ? { top: "50%", right: 80, transform: "translateY(-50%)" }
-            : { bottom: 100, right: 60 }),
+            : { bottom: isStory ? 140 : 100, right: 60 }),
           zIndex: 4,
           filter: "drop-shadow(0 12px 28px rgba(0,0,0,0.6))",
         }}
@@ -232,7 +248,7 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
           mascot={mascot}
           animation={animation}
           frameIndex={frameIndex}
-          size={size}
+          size={isStory && placement === "bottom-right" ? size * 1.15 : size}
           renderMode="svg"
         />
       </div>

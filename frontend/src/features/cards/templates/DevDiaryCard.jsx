@@ -1,5 +1,6 @@
 import { fonts, palette } from "../../../theme";
 import { PixelCanvasRenderer } from "../../mascot/engine/PixelCanvasRenderer";
+import { CARD_FORMATS } from "./formats";
 
 export const CARD_SIZE = 1080;
 
@@ -12,7 +13,7 @@ const METRIC_LABELS = {
   files_changed: "files changed",
 };
 
-export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef }) {
+export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef, format = "square" }) {
   const {
     mascot = "byte",
     animation = "idle",
@@ -21,15 +22,19 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
     placement = "bottom-right",
   } = mascotConfig;
 
+  const formatConfig = CARD_FORMATS[format] || CARD_FORMATS.square;
+  const isStory = format === "story";
+  const isPortrait = format === "portrait";
+
   return (
     <div
       ref={cardRef}
       style={{
-        width: CARD_SIZE,
-        height: CARD_SIZE,
+        width: formatConfig.width,
+        height: formatConfig.height,
         boxSizing: "border-box",
-        padding: 72,
-        background: `radial-gradient(1000px 700px at 0% 0%, #2B1C47, #130F20)`,
+        padding: isStory ? "84px 64px" : isPortrait ? "72px 56px" : 68,
+        background: `radial-gradient(${isStory ? "1200px 900px" : "1000px 700px"} at 0% 0%, #2B1C47, #130F20)`,
         color: palette.text,
         fontFamily: fonts.ui,
         display: "flex",
@@ -42,12 +47,12 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
       <div
         style={{
           position: "absolute",
-          top: 36,
-          left: 36,
-          right: 36,
-          bottom: 36,
+          top: isStory ? 36 : 32,
+          left: isStory ? 28 : 32,
+          right: isStory ? 28 : 32,
+          bottom: isStory ? 36 : 32,
           border: `1px solid rgba(255, 118, 183, 0.25)`,
-          borderRadius: 8,
+          borderRadius: isStory ? 20 : 8,
           pointerEvents: "none",
         }}
       />
@@ -78,15 +83,15 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
             borderRadius: 999,
           }}
         >
-          DEC 2026 EDITION
+          {isStory ? "INSTAGRAM STORY" : "DEC 2026 EDITION"}
         </div>
       </div>
 
       {/* Title & Story Tagline */}
-      <div style={{ marginTop: 40, zIndex: 2 }}>
+      <div style={{ marginTop: isStory ? 60 : 36, zIndex: 2 }}>
         <div
           style={{
-            fontSize: 78,
+            fontSize: isStory ? 84 : 74,
             fontWeight: 800,
             lineHeight: 1.05,
             letterSpacing: "-0.03em",
@@ -95,7 +100,7 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
         >
           {fields.title}
         </div>
-        <div style={{ marginTop: 14, fontSize: 32, color: palette.lime, fontWeight: 500, fontStyle: "italic" }}>
+        <div style={{ marginTop: 14, fontSize: isStory ? 34 : 30, color: palette.lime, fontWeight: 500, fontStyle: "italic" }}>
           "{fields.subtitle}"
         </div>
       </div>
@@ -103,21 +108,21 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
       {/* Narrative Quotation / Voice Context Box */}
       <div
         style={{
-          marginTop: 32,
-          padding: "24px 30px",
+          marginTop: isStory ? 44 : 28,
+          padding: isStory ? "28px 36px" : "22px 28px",
           background: "rgba(255, 255, 255, 0.04)",
           borderLeft: `4px solid ${palette.pink}`,
           borderRadius: "0 12px 12px 0",
           zIndex: 2,
         }}
       >
-        <div style={{ fontSize: 28, lineHeight: 1.35, color: palette.text, fontStyle: "normal" }}>
+        <div style={{ fontSize: isStory ? 32 : 28, lineHeight: 1.35, color: palette.text, fontStyle: "normal" }}>
           {fields.bullets[0] || "Shipped new architectural enhancements with verified commit trails."}
         </div>
       </div>
 
       {/* Numbered Highlights List */}
-      <div style={{ marginTop: 28, display: "grid", gap: 16, zIndex: 2 }}>
+      <div style={{ marginTop: isStory ? 40 : 24, display: "grid", gap: isStory ? 20 : 14, zIndex: 2 }}>
         {fields.bullets.slice(1).filter(Boolean).map((bullet, i) => (
           <div
             key={i}
@@ -125,7 +130,7 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
               display: "flex",
               alignItems: "flex-start",
               gap: 16,
-              fontSize: 26,
+              fontSize: isStory ? 30 : 26,
               lineHeight: 1.3,
             }}
           >
@@ -153,21 +158,30 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
         <div
           style={{
             display: "flex",
-            gap: 24,
-            padding: "18px 26px",
+            gap: 20,
+            padding: isStory ? "20px 28px" : "18px 24px",
             background: "rgba(0,0,0,0.3)",
             borderRadius: 14,
             border: `1px solid ${palette.border}`,
-            marginBottom: 28,
+            marginBottom: isStory ? 40 : 28,
             zIndex: 2,
+            ...(isStory ? { flexDirection: "column" } : {}),
           }}
         >
           {metrics.map((m) => (
-            <div key={m.name} style={{ flex: 1 }}>
-              <span style={{ fontFamily: fonts.mono, fontSize: 44, fontWeight: 700, color: palette.pink }}>
+            <div
+              key={m.name}
+              style={{
+                flex: 1,
+                display: isStory ? "flex" : "block",
+                alignItems: isStory ? "center" : undefined,
+                justifyContent: isStory ? "space-between" : undefined,
+              }}
+            >
+              <span style={{ fontFamily: fonts.mono, fontSize: isStory ? 44 : 42, fontWeight: 700, color: palette.pink }}>
                 {m.value}
               </span>
-              <span style={{ fontSize: 18, color: palette.textMuted, marginLeft: 10 }}>
+              <span style={{ fontSize: isStory ? 22 : 18, color: palette.textMuted, marginLeft: isStory ? 0 : 10 }}>
                 {METRIC_LABELS[m.name] || m.name}
               </span>
             </div>
@@ -205,12 +219,12 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
         style={{
           position: "absolute",
           ...(placement === "top-right"
-            ? { top: 80, right: 80 }
+            ? { top: isStory ? 100 : 80, right: isStory ? 60 : 70 }
             : placement === "bottom-left"
-            ? { bottom: 120, left: 80 }
+            ? { bottom: isStory ? 140 : 120, left: 70 }
             : placement === "center"
-            ? { top: "50%", right: 80, transform: "translateY(-50%)" }
-            : { bottom: 110, right: 80 }),
+            ? { top: "50%", right: 70, transform: "translateY(-50%)" }
+            : { bottom: isStory ? 140 : 100, right: 60 }),
           padding: 12,
           background: "rgba(255, 255, 255, 0.08)",
           border: `2px solid ${palette.pink}`,
@@ -226,7 +240,7 @@ export function DevDiaryCard({ fields, metrics = [], allVerified, mascotConfig =
           mascot={mascot}
           animation={animation}
           frameIndex={frameIndex}
-          size={size}
+          size={isStory && placement === "bottom-right" ? size * 1.1 : size}
           renderMode="svg"
         />
         <div style={{ fontFamily: fonts.pixel, fontSize: 8, color: palette.pink, marginTop: 8 }}>

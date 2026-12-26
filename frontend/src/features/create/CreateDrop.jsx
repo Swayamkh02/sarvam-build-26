@@ -80,6 +80,7 @@ export function CreateDrop({ config, form, setForm, onDrop, sampleRepo }) {
         facts: generated.facts,
         post: generated.post,
         claims: generated.claims,
+        card: generated.card,
         verifiedText: generated.post,
         platform: form.platform,
         story: form.story,

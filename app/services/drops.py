@@ -1,9 +1,12 @@
 """Post generation and quick text edits (shorten / expand / tone)."""
 
 import json
+import re
 
 from app.errors import ApiError
 from app.schemas import (
+    CardContent,
+    Claim,
     Fact,
     GenerateRequest,
     GenerateResponse,
@@ -47,8 +50,27 @@ GENERATE_SCHEMA = {
                 "additionalProperties": False,
             },
         },
+        "card": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "tagline": {"type": "string"},
+                "highlights": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"text": {"type": "string"}, "claim_id": {"type": "string"}},
+                        "required": ["text", "claim_id"],
+                        "additionalProperties": False,
+                    },
+                },
+                "tags": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["title", "tagline", "highlights", "tags"],
+            "additionalProperties": False,
+        },
     },
-    "required": ["post", "claims"],
+    "required": ["post", "claims", "card"],
     "additionalProperties": False,
 }
 
@@ -62,7 +84,12 @@ GENERATE_SYSTEM = (
     "`type` (metric, feature, fix, tech or other), `fact_ids` (the ids of the facts that "
     "support it; empty for a pure number from the stats). If a claim is a count that is one "
     "of the stats, set metric_name to that stat and metric_value to the number written in "
-    "the post, and type to metric; otherwise metric_name is \"none\" and metric_value 0."
+    "the post, and type to metric; otherwise metric_name is \"none\" and metric_value 0.\n"
+    "Also return `card`, the text for a square image card about the same work. `title` is the "
+    "project name (at most 40 characters). `tagline` is a hook of at most 8 words with no "
+    "numbers and no claims. `highlights` has up to 3 items, each a short rewording (at most 80 "
+    "characters, same numbers) of one of your claims, with `claim_id` set to that claim's id. "
+    "`tags` has up to 4 lowercase topic or technology words that appear in the facts."
 )
 
 
@@ -88,7 +115,57 @@ async def generate_drop(client: SarvamClient, request: GenerateRequest) -> Gener
         raise ApiError("Sarvam returned an empty post.", 502, "bad_model_output")
 
     claims = await verify_claims(client, parse_claims(data.get("claims", [])), facts, request.stats)
-    return GenerateResponse(post=post, claims=claims, facts=facts)
+    card = build_card(data.get("card"), claims, request)
+    return GenerateResponse(post=post, claims=claims, facts=facts, card=card)
+
+
+CARD_TITLE_MAX = 40
+CARD_TAGLINE_MAX = 70
+CARD_HIGHLIGHT_MAX = 90
+
+
+def _numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d[\d,.]*", text))
+
+
+def build_card(raw: object, claims: list[Claim], request: GenerateRequest) -> CardContent:
+    """Clean up the model's card text. Only claims that passed the check may become highlights."""
+    raw = raw if isinstance(raw, dict) else {}
+    by_id = {c.id: c for c in claims}
+    ok = ("verified", "user_stated")
+
+    highlights: list[str] = []
+    for item in raw.get("highlights") or []:
+        claim = by_id.get(str(item.get("claim_id", ""))) if isinstance(item, dict) else None
+        if claim is None or claim.status not in ok:
+            continue
+        text = str(item.get("text", "")).strip()
+        # A reworded highlight may not introduce a number the claim doesn't contain.
+        if not text or not _numbers(text) <= _numbers(claim.text):
+            text = claim.text
+        text = text[:CARD_HIGHLIGHT_MAX]
+        if text not in highlights:
+            highlights.append(text)
+    if not highlights:  # fall back to checked claims, never to invented text
+        highlights = [c.text[:CARD_HIGHLIGHT_MAX] for c in claims if c.status in ok and not c.metric][:3]
+
+    name = (request.repo_name or "").split("/")[-1].replace("-", " ").replace("_", " ").title()
+    title = str(raw.get("title", "")).strip() or name or "My project"
+    tagline = str(raw.get("tagline", "")).strip()
+    if not tagline or re.search(r"\d", tagline):
+        tagline = STORIES[request.story]
+
+    tags: list[str] = []
+    for tag in raw.get("tags") or []:
+        tag = re.sub(r"[^a-z0-9+.-]", "", str(tag).lower().lstrip("#"))
+        if tag and tag not in tags:
+            tags.append(tag)
+    if not tags:
+        tags = [lang.lower() for lang in request.stats.languages[:2]] + ["buildinpublic"]
+
+    return CardContent(
+        title=title[:CARD_TITLE_MAX], tagline=tagline[:CARD_TAGLINE_MAX], highlights=highlights[:3], tags=tags[:4]
+    )
 
 
 def _generate_prompt(request: GenerateRequest, facts: list[Fact]) -> str:
