@@ -59,7 +59,7 @@ export function TopBar({ view, onNavigate, mockMode, liveServices = [] }) {
           </Typography>
 
           <Tabs
-            value={view}
+            value={view === "mascot" ? false : view}
             onChange={(_, v) => onNavigate(v)}
             sx={{
               ml: 1,
@@ -71,7 +71,6 @@ export function TopBar({ view, onNavigate, mockMode, liveServices = [] }) {
           >
             <Tab value="home" label="Home" />
             <Tab value="create" label="Create" />
-            <Tab value="mascot" label="Mascot Lab" />
           </Tabs>
 
           <Box sx={{ flexGrow: 1 }} />

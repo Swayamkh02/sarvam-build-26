@@ -18,6 +18,7 @@ from app.services.sarvam_client import SarvamClient
 VERIFIED_AT = 0.9  # Prism probability thresholds (from the plan)
 PARTIAL_AT = 0.5
 MAX_MATCHED_FACTS = 3
+MAX_EVIDENCE = 20  # facts handed to Prism when a claim names no specific evidence
 
 CLAIM_TYPES = ["metric", "feature", "fix", "tech", "other"]
 METRIC_NAMES = ["commits", "prs", "additions", "deletions", "active_days", "files_changed"]
@@ -51,7 +52,7 @@ EXTRACT_SCHEMA = {
 EXTRACT_SYSTEM = (
     "You extract the factual claims from a developer's social post. A claim is a "
     "specific statement that could be true or false: something shipped, fixed, built, "
-    "learned, or a number. Skip opinions, greetings and hashtags. Each claim's `text` is "
+    "learned, or a number. Skip opinions, feelings, questions, calls to action, greetings and hashtags. Each claim's `text` is "
     "a short, self-contained statement. If a claim states a count that matches one of "
     f"these stats, set metric_name to it ({', '.join(METRIC_NAMES)}) and metric_value to "
     "the number; otherwise metric_name is \"none\" and metric_value is 0. Use type "
@@ -129,21 +130,31 @@ def match_facts(claim_text: str, facts: list[Fact]) -> list[str]:
 async def verify_text(
     client: SarvamClient, text: str, facts: list[Fact], stats: Stats
 ) -> list[Claim]:
-    """Re-verify free text (e.g. after an edit): extract claims, match evidence, verify."""
+    """Re-verify free text (e.g. after an edit): extract claims, then check each against all the evidence.
+
+    Wording changes after an edit, so evidence is not guessed by keyword; Prism sees the commits and PRs.
+    A claim the code can't back, but that matches the developer's own words, is `user_stated`.
+    """
     claims = await extract_claims(client, text)
+    claims = await verify_claims(client, claims, facts, stats)
+    user_facts = [f for f in facts if f.kind == "user"]
     for claim in claims:
-        claim.fact_ids = match_facts(claim.text, facts)
-    return await verify_claims(client, claims, facts, stats)
+        if claim.status in ("unsupported", "partial") and not claim.metric and match_facts(claim.text, user_facts):
+            claim.status, claim.detail = "user_stated", "Stated by you; not checkable against code."
+    return claims
 
 
 async def verify_claims(
     client: SarvamClient, claims: list[Claim], facts: list[Fact], stats: Stats
 ) -> list[Claim]:
     by_id = {f.id: f for f in facts}
+    all_code = [f.id for f in facts if f.kind != "user"][:MAX_EVIDENCE]
     needs_prism: list[tuple[Claim, list[Fact]]] = []
 
     for claim in claims:
         claim.fact_ids = [i for i in claim.fact_ids if i in by_id]
+        if not claim.fact_ids and not claim.metric:
+            claim.fact_ids = all_code  # the model named no evidence: let Prism judge against everything
         if claim.metric:
             _check_metric(claim, stats)
             continue

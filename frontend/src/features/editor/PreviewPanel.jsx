@@ -26,7 +26,7 @@ export function PreviewPanel({ config, drop, beforeShare, onToast }) {
   const { emit } = useMascotEvents();
   const options = config.languages.filter((l) => l.code !== "en-IN");
   const picks = (drop.languages ?? (drop.language ? [drop.language] : [])).filter((c) => options.some((l) => l.code === c));
-  const [extra, setExtra] = useState([]);
+  const [tabs, setTabs] = useState(picks);
   const [lang, setLang] = useState("en-IN");
   const [mode, setMode] = useState("modern-colloquial");
   const [results, setResults] = useState({}); // `${code}:${mode}` -> {text, numbers_preserved, source}
@@ -34,7 +34,6 @@ export function PreviewPanel({ config, drop, beforeShare, onToast }) {
   const [error, setError] = useState(null);
   const [moreAnchor, setMoreAnchor] = useState(null);
 
-  const tabs = [...picks, ...extra.filter((c) => !picks.includes(c))];
   const nameOf = (code) => (code === "en-IN" ? "English" : options.find((l) => l.code === code)?.name ?? code);
   const translated = lang !== "en-IN";
   const result = results[`${lang}:${mode}`];
@@ -62,6 +61,11 @@ export function PreviewPanel({ config, drop, beforeShare, onToast }) {
     setLang(code);
     setError(null);
     if (code !== "en-IN" && !results[`${code}:${mode}`]) translate(code, mode);
+  }
+
+  function removeLanguage(code) {
+    setTabs((t) => t.filter((c) => c !== code));
+    if (lang === code) setLang("en-IN");
   }
 
   function changeMode(style) {
@@ -104,6 +108,7 @@ export function PreviewPanel({ config, drop, beforeShare, onToast }) {
             color={code === lang ? "primary" : "default"}
             variant={code === lang ? "filled" : "outlined"}
             label={`${nameOf(code)}${results[`${code}:${mode}`] ? " ✓" : ""}`}
+            onDelete={code === "en-IN" ? undefined : () => removeLanguage(code)}
           />
         ))}
         <Chip
@@ -122,7 +127,7 @@ export function PreviewPanel({ config, drop, beforeShare, onToast }) {
                 key={l.code}
                 onClick={() => {
                   setMoreAnchor(null);
-                  setExtra((e) => [...e, l.code]);
+                  setTabs((t) => [...t, l.code]);
                   pick(l.code);
                 }}
               >

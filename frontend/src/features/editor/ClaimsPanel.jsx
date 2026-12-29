@@ -1,9 +1,42 @@
-import { Box, ButtonBase, Paper, Typography } from "@mui/material";
-import { ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { Box, ButtonBase, IconButton, Paper, Popover, Typography } from "@mui/material";
+import { Info, ShieldCheck } from "lucide-react";
 import { STATUS } from "../../components/StatusBadge";
 import { fonts, palette } from "../../theme";
 
 // A brief, always-visible summary. The full detail opens in the evidence drawer and the share check.
+function ClaimCheckInfo() {
+  const [anchor, setAnchor] = useState(null);
+  return (
+    <>
+      <IconButton size="small" aria-label="What is the claim check?" onClick={(e) => setAnchor(e.currentTarget)} sx={{ p: 0.25 }}>
+        <Info size={15} />
+      </IconButton>
+      <Popover open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)} slotProps={{ paper: { sx: { p: 2, maxWidth: 340 } } }}>
+        <Typography sx={{ fontWeight: 700, mb: 0.75 }}>What is the claim check?</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
+          Every factual statement in your post is matched to your commits and pull requests, so you never post something your repo can't back
+          up. Numbers are checked by code; everything else is judged by Sarvam Prism.
+        </Typography>
+        <Box component="ul" sx={{ m: 0, pl: 2.25, display: "grid", gap: 0.5 }}>
+          {Object.entries(STATUS).map(([key, meta]) => (
+            <Typography component="li" key={key} variant="body2">
+              <b style={{ color: meta.color }}>{meta.label}</b>:{" "}
+              {{
+                verified: "the repo clearly backs it.",
+                partial: "partly backed. Check the wording.",
+                contradicted: "the repo says otherwise. Fix it.",
+                unsupported: "nothing in the repo shows it. It may still be true.",
+                user_stated: "from your own words, so it can't be checked against code.",
+              }[key]}
+            </Typography>
+          ))}
+        </Box>
+      </Popover>
+    </>
+  );
+}
+
 export function ClaimsPanel({ claims, stale, onSelect }) {
   const counts = claims.reduce((acc, c) => ({ ...acc, [c.status]: (acc[c.status] ?? 0) + 1 }), {});
   return (
@@ -13,6 +46,7 @@ export function ClaimsPanel({ claims, stale, onSelect }) {
         <Typography variant="h6" sx={{ fontSize: 15 }}>
           Claim check
         </Typography>
+        <ClaimCheckInfo />
         {claims.length === 0 && (
           <Typography variant="body2" color="text.secondary">
             No factual claims found in this post.

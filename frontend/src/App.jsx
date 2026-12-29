@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, CircularProgress, Container, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Container, Tab, Tabs, Typography } from "@mui/material";
 import { Plus } from "lucide-react";
 import { api } from "./api/client";
 import { TopBar } from "./components/TopBar";
@@ -19,6 +19,7 @@ export default function App() {
   const [configError, setConfigError] = useState(null);
   const [view, setView] = useState("home"); // home | create | mascot
   const [drop, setDrop] = useState(null);
+  const [step, setStep] = useState("post"); // post | card, the tabs inside the Create page
   const [form, setForm] = useState({
     repo: "",
     days: 7,
@@ -42,10 +43,9 @@ export default function App() {
 
   function openDrop(next) {
     setDrop(next);
+    setStep("post");
     setView("create");
   }
-
-  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   if (!config) {
     return (
@@ -86,25 +86,21 @@ export default function App() {
         )}
         {view === "create" && drop && (
           <Box>
-            {/* One page: the post first, the card below it. */}
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", mb: 4 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", borderBottom: `1px solid ${palette.border}`, mb: 3 }}>
+              <Tabs value={step} onChange={(_, v) => setStep(v)} aria-label="Drop steps">
+                <Tab value="post" label="1 · Write the post" />
+                <Tab value="card" label="2 · Make the card" />
+              </Tabs>
+              <Box sx={{ flex: 1 }} />
               <Typography sx={{ fontFamily: fonts.pixel, fontSize: 10, color: palette.textMuted }}>
                 {drop.repo.name} · {SHARE[drop.platform]?.name ?? drop.platform}
               </Typography>
-              <Box sx={{ flex: 1 }} />
-              <Button size="small" onClick={() => scrollTo("step-card")}>
-                Jump to card
-              </Button>
-              <Button size="small" variant="outlined" startIcon={<Plus size={14} />} onClick={() => setDrop(null)}>
+              <Button size="small" variant="outlined" startIcon={<Plus size={14} />} onClick={() => setDrop(null)} sx={{ mb: 0.5 }}>
                 New drop
               </Button>
             </Box>
-            <Box id="step-post" sx={{ scrollMarginTop: 90 }}>
-              <Editor config={config} drop={drop} setDrop={setDrop} onMakeCard={() => scrollTo("step-card")} />
-            </Box>
-            <Box id="step-card" sx={{ scrollMarginTop: 90, mt: 10 }}>
-              <CardStudio config={config} drop={drop} setDrop={setDrop} onBack={() => scrollTo("step-post")} />
-            </Box>
+            {step === "post" && <Editor config={config} drop={drop} setDrop={setDrop} onMakeCard={() => setStep("card")} />}
+            {step === "card" && <CardStudio config={config} drop={drop} setDrop={setDrop} onBack={() => setStep("post")} />}
           </Box>
         )}
         {view === "mascot" && <MascotStudio onBack={() => setView(drop ? "create" : "home")} />}

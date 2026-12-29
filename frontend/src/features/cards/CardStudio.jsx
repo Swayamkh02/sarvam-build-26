@@ -65,24 +65,26 @@ const PLACEMENTS = [
   { id: "center", label: "Center" },
 ];
 
-const PRESET_BADGES = [
-  "ACHIEVEMENT UNLOCKED // PRO SHIPPER",
-  "🔥 TRENDING ON GITHUB",
-  "🚀 v2.0 MAJOR RELEASE",
-  "⚡ SHIPPED TODAY // DEV DROP",
-  "💡 DEVLOG #04",
-  "🏆 MILESTONE UNLOCKED",
-  "✨ OPEN SOURCE DROP",
-];
+// Quick picks come from the repo's real numbers, never from made-up ones.
+function statPresets(drop) {
+  const st = drop?.stats;
+  if (!st) return [];
+  const list = [
+    { name: "commits", value: st.commits, label: "Commits" },
+    { name: "prs", value: st.prs, label: "Pull requests" },
+    { name: "active_days", value: st.active_days, label: "Active days" },
+    { name: "additions", value: st.additions, label: "Lines added" },
+    { name: "deletions", value: st.deletions, label: "Lines removed" },
+    { name: "files_changed", value: st.files_changed, label: "Files changed" },
+  ];
+  const presets = list.filter((m) => m.value).map((m) => ({ ...m, value: String(m.value) }));
+  if (st.languages?.length) presets.push({ name: "custom", value: st.languages[0], label: "Main language" });
+  return presets;
+}
 
-const PRESET_METRICS = [
-  { value: "14", label: "Commits Logged" },
-  { value: "1.2k ⭐", label: "GitHub Stars" },
-  { value: "99.9%", label: "Test Coverage" },
-  { value: "10x", label: "Performance Gain" },
-  { value: "7 Days", label: "Ship Streak" },
-  { value: "0 Bugs", label: "Zero Regressions" },
-];
+function badgePresets(storyLabel) {
+  return ["BUILT IN PUBLIC", "DEVLOG", "OPEN SOURCE", storyLabel && storyLabel.toUpperCase()].filter(Boolean);
+}
 
 // Only metrics the claim check verified may appear on the card by default.
 function defaultVerifiedMetrics(drop) {
@@ -402,9 +404,9 @@ export function CardStudio({ config, drop, setDrop, onBack }) {
     setMetrics((prev) => {
       const copy = [...prev];
       if (copy.length >= 3) {
-        copy[copy.length - 1] = { name: "custom", value: preset.value, label: preset.label };
+        copy[copy.length - 1] = { name: preset.name, value: preset.value, label: preset.label };
       } else {
-        copy.push({ name: "custom", value: preset.value, label: preset.label });
+        copy.push({ name: preset.name, value: preset.value, label: preset.label });
       }
       return copy;
     });
@@ -836,7 +838,7 @@ export function CardStudio({ config, drop, setDrop, onBack }) {
                     size="small"
                   />
                   <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mt: 1 }}>
-                    {PRESET_BADGES.map((b) => (
+                    {badgePresets(storyLabel).map((b) => (
                       <Chip
                         key={b}
                         label={b}
@@ -929,10 +931,10 @@ export function CardStudio({ config, drop, setDrop, onBack }) {
 
                 <Box sx={{ mt: 1 }}>
                   <Typography variant="caption" sx={{ color: palette.textMuted, display: "block", mb: 1 }}>
-                    Quick Metric Presets:
+                    Quick picks from your repo's real numbers:
                   </Typography>
                   <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                    {PRESET_METRICS.map((p) => (
+                    {statPresets(drop).map((p) => (
                       <Chip
                         key={p.label}
                         label={`${p.value} ${p.label}`}
