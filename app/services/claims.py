@@ -93,16 +93,29 @@ def parse_claims(raw: list[dict[str, Any]]) -> list[Claim]:
 
 
 async def extract_claims(client: SarvamClient, text: str) -> list[Claim]:
-    content = await client.chat(
-        [
-            {"role": "system", "content": EXTRACT_SYSTEM},
-            {"role": "user", "content": text},
-        ],
-        max_tokens=800,
-        json_schema=EXTRACT_SCHEMA,
-        mock_reply=json.dumps(mock_extract_claims(text)),
-    )
-    return parse_claims(parse_json(content).get("claims", []))
+    messages = [
+        {"role": "system", "content": EXTRACT_SYSTEM},
+        {"role": "user", "content": text},
+    ]
+    data: dict[str, Any] = {}
+    # The model sometimes runs on whitespace until max_tokens, truncating the JSON: retry once.
+    for attempt in range(2):
+        content = await client.chat(
+            messages,
+            max_tokens=800,
+            json_schema=EXTRACT_SCHEMA,
+            mock_reply=json.dumps(mock_extract_claims(text)),
+        )
+        try:
+            data = parse_json(content)
+            break
+        except ApiError:
+            if attempt == 1:
+                raise
+    claims = parse_claims(data.get("claims", []))
+    for n, claim in enumerate(claims, 1):  # model-chosen ids are unreliable
+        claim.id = f"C{n}"
+    return claims
 
 
 def match_facts(claim_text: str, facts: list[Fact]) -> list[str]:

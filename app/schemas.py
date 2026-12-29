@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Platform = Literal["linkedin", "x"]
+Platform = Literal["linkedin", "x", "threads", "bluesky", "reddit"]
 Story = Literal[
     "todays_progress",
     "feature_built",
@@ -108,8 +108,9 @@ class VerifyResponse(BaseModel):
 
 class TransformRequest(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
-    action: Literal["shorten", "expand", "tone"]
+    action: Literal["shorten", "expand", "tone", "adapt"]
     tone: str | None = Field(default=None, max_length=60)
+    platform: Platform | None = None  # required for "adapt"; otherwise keeps the post within the platform's rules
 
 
 class TextResponse(BaseModel):
@@ -148,7 +149,49 @@ class LanguageOption(BaseModel):
 
 
 class ConfigResponse(BaseModel):
-    mock_mode: bool
+    mock_mode: bool  # true if any service still returns sample data
+    live_services: list[str]
     languages: list[LanguageOption]
     platforms: list[Platform]
     stories: list[dict[str, str]]
+
+
+# --- Card design (AI art director for Card Studio) ---------------------------
+
+CardTemplateId = Literal["achievement", "spotlight", "diary", "bento", "mascot_drop"]
+CardThemeId = Literal["cyber_neon", "midnight_nebula", "sunset_ember", "emerald_matrix", "monochrome_glass", "sakura_vapor"]
+CardFormatId = Literal["square", "portrait", "story", "landscape"]
+MascotId = Literal["byte", "patch", "shield", "stack"]
+AnimationId = Literal["idle", "wave", "jump", "backflip", "celebrate", "dance", "thinking", "warning"]
+
+
+class CardDesignRequest(BaseModel):
+    post: str = Field(min_length=1, max_length=4000)
+    platform: Platform
+    story: Story
+    repo_name: str | None = Field(default=None, max_length=200)
+    claims: list[Claim]
+    stats: Stats
+
+
+class CardMetric(BaseModel):
+    name: str  # a stat name, e.g. "commits"
+    value: str  # always taken from the stats, never from the model
+    label: str
+
+
+class CardDesign(BaseModel):
+    template: CardTemplateId
+    theme: CardThemeId
+    format: CardFormatId
+    mascot: MascotId
+    animation: AnimationId
+    why: str  # one sentence on why this look suits the post
+    title: str
+    tagline: str
+    bullets: list[str]
+    tags: list[str]
+    badge: str
+    speech_bubble: str
+    metrics: list[CardMetric]
+    caption: str  # Instagram caption

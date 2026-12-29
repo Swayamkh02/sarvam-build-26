@@ -7,10 +7,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app.config import load_settings
+from app.config import SERVICES, load_settings
 from app.errors import ApiError
 from app.languages import LANGUAGES
 from app.schemas import (
+    CardDesign,
+    CardDesignRequest,
     ConfigResponse,
     GenerateRequest,
     GenerateResponse,
@@ -27,6 +29,7 @@ from app.schemas import (
     VerifyRequest,
     VerifyResponse,
 )
+from app.services.cards import design_card
 from app.services.claims import verify_text
 from app.services.drops import STORIES, generate_drop, transform_text
 from app.services.github_service import ingest_repo
@@ -72,9 +75,10 @@ async def health() -> dict[str, str]:
 @app.get("/api/config", response_model=ConfigResponse)
 async def get_config() -> ConfigResponse:
     return ConfigResponse(
-        mock_mode=settings.mock_mode,
+        mock_mode=any(settings.is_mock(s) for s in SERVICES),
+        live_services=[s for s in SERVICES if not settings.is_mock(s)],
         languages=[LanguageOption(code=c, name=n) for c, n in LANGUAGES],
-        platforms=["linkedin", "x"],
+        platforms=["linkedin", "x", "threads", "bluesky", "reddit"],
         stories=[{"id": k, "label": v} for k, v in STORIES.items()],
     )
 
@@ -101,6 +105,11 @@ async def transform(request: TransformRequest) -> TextResponse:
     return await transform_text(client, request)
 
 
+@app.post("/api/cards/design", response_model=CardDesign)
+async def card_design(request: CardDesignRequest) -> CardDesign:
+    return await design_card(client, request)
+
+
 @app.post("/api/voice-notes", response_model=TranscribeResponse)
 async def transcribe(request: Request) -> TranscribeResponse:
     """Body is the raw audio recording; its Content-Type names the format."""
@@ -123,7 +132,7 @@ async def narrate(request: NarrateRequest) -> NarrateResponse:
 async def smoke_test() -> SmokeTestResponse:
     reply = await client.chat([{"role": "user", "content": SMOKE_PROMPT}])
     return SmokeTestResponse(
-        mode="mock" if settings.mock_mode else "live",
+        mode="mock" if settings.is_mock("chat") else "live",
         model=settings.chat_model,
         reply=reply,
     )

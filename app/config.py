@@ -9,6 +9,9 @@ load_dotenv()
 
 _TRUE_VALUES = {"1", "true", "yes", "on"}
 
+# Pieces that can be switched from sample data to live one at a time.
+SERVICES = ("ingest", "chat", "prism", "translate", "stt", "tts")
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -18,14 +21,28 @@ class Settings:
     mock_mode: bool
     timeout_seconds: float
     github_token: str | None
+    live_services: frozenset[str] = frozenset()
+
+    def is_mock(self, service: str) -> bool:
+        """With MOCK_MODE=true everything is sample data except the services in LIVE_SERVICES."""
+        return self.mock_mode and service not in self.live_services
+
+
+def _live_services() -> frozenset[str]:
+    names = {n.strip().lower() for n in os.getenv("LIVE_SERVICES", "").split(",") if n.strip()}
+    unknown = names - set(SERVICES)
+    if unknown:
+        raise ValueError(f"Unknown LIVE_SERVICES {sorted(unknown)}. Choose from {list(SERVICES)}.")
+    return frozenset(names)
 
 
 def load_settings() -> Settings:
     return Settings(
         api_key=os.getenv("SARVAM_API_KEY") or None,
         base_url=(os.getenv("SARVAM_BASE_URL") or "https://api.sarvam.ai").rstrip("/"),
-        chat_model=os.getenv("SARVAM_CHAT_MODEL") or "sarvam-105b",
+        chat_model=os.getenv("SARVAM_CHAT_MODEL") or "sarvam-105b-conversations",
         mock_mode=os.getenv("MOCK_MODE", "false").strip().lower() in _TRUE_VALUES,
         timeout_seconds=float(os.getenv("SARVAM_TIMEOUT_SECONDS") or 30),
         github_token=os.getenv("GITHUB_TOKEN") or None,
+        live_services=_live_services(),
     )

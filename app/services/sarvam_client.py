@@ -1,7 +1,7 @@
 """Thin async wrapper over Sarvam AI's HTTP API.
 
 Chat (v2), Prism decisions, Saaras STT, Mayura translate and Bulbul TTS.
-Every method returns fixtures when MOCK_MODE=true.
+Each method returns fixtures when its service is mocked (MOCK_MODE=true, minus LIVE_SERVICES).
 """
 
 from typing import Any, TypedDict
@@ -45,10 +45,6 @@ class SarvamClient:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    @property
-    def mock_mode(self) -> bool:
-        return self._settings.mock_mode
-
     # --- Implemented -----------------------------------------------------
 
     async def chat(
@@ -62,18 +58,18 @@ class SarvamClient:
     ) -> str:
         """Return the assistant's reply text. Pass `json_schema` for structured output.
 
-        Thinking is switched off (`reasoning_effort: null`) so `max_tokens`
-        is spent on the reply, not on reasoning. In mock mode `mock_reply`
+        The default model (`sarvam-105b-conversations`) never reasons, so `max_tokens`
+        is spent on the reply. (On `sarvam-105b`, `reasoning_effort: null` does not turn
+        thinking off on /v2: content comes back null.) In mock mode `mock_reply`
         is returned instead of calling Sarvam.
         """
-        if self._settings.mock_mode:
+        if self._settings.is_mock("chat"):
             return mock_reply if mock_reply is not None else mock_chat_reply(messages[-1]["content"])
 
         payload: dict[str, Any] = {
             "model": model or self._settings.chat_model,
             "messages": messages,
             "max_tokens": max_tokens,
-            "reasoning_effort": None,
         }
         if json_schema is not None:
             payload["response_format"] = {
@@ -94,7 +90,7 @@ class SarvamClient:
 
         `questions` maps a question id to its instructions.
         """
-        if self._settings.mock_mode:
+        if self._settings.is_mock("prism"):
             return mock_decisions(state, questions)
 
         data = await self._post(
@@ -117,7 +113,7 @@ class SarvamClient:
         self, audio: bytes, filename: str, content_type: str
     ) -> tuple[str, str | None]:
         """Saaras v4: transcript and detected language code for a clip of up to 30 s."""
-        if self._settings.mock_mode:
+        if self._settings.is_mock("stt"):
             return MOCK_TRANSCRIPT, "en-IN"
 
         data = await self._post(
@@ -131,7 +127,7 @@ class SarvamClient:
 
     async def translate(self, text: str, target_language_code: str, mode: str) -> str:
         """Mayura: translate English text (max 1000 characters) into an Indian language."""
-        if self._settings.mock_mode:
+        if self._settings.is_mock("translate"):
             return mock_translate(text, target_language_code)
 
         data = await self._post(
@@ -150,7 +146,7 @@ class SarvamClient:
 
     async def text_to_speech(self, text: str, language_code: str) -> tuple[str, str]:
         """Bulbul v4 Flash: (base64 audio, mime type) for up to 2500 characters."""
-        if self._settings.mock_mode:
+        if self._settings.is_mock("tts"):
             return mock_tts_audio()
 
         data = await self._post(

@@ -30,7 +30,7 @@ def parse_repo(value: str) -> str:
 
 
 async def ingest_repo(settings: Settings, repo_input: str, days: int) -> IngestResponse:
-    if settings.mock_mode:
+    if settings.is_mock("ingest"):
         return MOCK_INGEST
 
     repo = parse_repo(repo_input)
