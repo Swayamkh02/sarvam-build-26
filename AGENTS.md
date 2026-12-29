@@ -77,7 +77,7 @@ Card Studio (`features/cards/CardStudio.jsx`): fields start from `drop.card` (ge
 ## Current status
 
 - Backend MVP and frontend (Create, Editor, Card Studio) work end to end in mock mode, verified with a headless-browser run and PNG export.
-- Live so far: GitHub ingest and chat (generate, transform, claim extraction) verified against two test repos (`Swayamkh02/devdrop-test-notes`, `devdrop-test-weather`). Prism, translate, STT, TTS not yet run live; go live one by one via `LIVE_SERVICES`.
+- Live-verified: GitHub ingest, chat (generate, transform, claim extraction, card design), Prism, translate (hi-IN, ta-IN), TTS (`simran_en_customer`, mp3, en-IN and hi-IN) and STT (`saaras:v4`, TTS audio round-trips exactly in en-IN and hi-IN). Not yet tested: the browser mic recorder (webm). Test repos: `Swayamkh02/devdrop-test-notes`, `devdrop-test-weather`.
 - Not done: deploy, public-link credit protection, voice recorder check in a real browser, Spotlight/Bento cards.
 
 ## Changelog
