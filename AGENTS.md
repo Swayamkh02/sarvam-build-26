@@ -16,7 +16,7 @@ Detailed plan (local only, git-ignored): `docs/PLAN.md`.
 
 ## Rules
 
-1. **Docs live in `/docs`.** All plans, design notes and other markdown go there. Only `README.md` and `AGENTS.md` stay at the repo root. `/docs` is git-ignored (local only, never pushed).
+1. **Docs live in `/docs`.** All plans, design notes and other markdown go there. Only `README.md`, `AGENTS.md` and the public guides `SETUP.md` and `USER_GUIDE.md` stay at the repo root. `/docs` is git-ignored (local only, never pushed).
 2. **Keep this file current.** Update AGENTS.md in the same change whenever the architecture changes or a feature is added/removed. Keep entries brief and factual.
 3. **No secrets in code or git.** `SARVAM_API_KEY` (and optional `GITHUB_TOKEN`) come from the environment (`.env`, git-ignored). Never print or log them. All Sarvam calls go through the backend, never the frontend.
 4. **Credits are limited (1,000).** Develop in `MOCK_MODE=true`. Make live Sarvam calls sparingly: short prompts, small `max_tokens`, the minimum number of calls to verify something. To go live one service at a time, keep `MOCK_MODE=true` and list services in `LIVE_SERVICES` (`ingest,chat,prism,translate,stt,tts`); `Settings.is_mock(service)` decides per call.
@@ -49,6 +49,7 @@ Chosen for DevDrop (can be revisited if a feature needs it):
 | `app/services/drops.py` | Post generation, shorten/expand/tone/adapt (rewrite for the other platform). Per-platform style rules (`PLATFORM_RULES`), story angles and a style example drive the prompt; the model returns `paragraphs` + `hashtags` and `assemble_post()` builds the text (so LinkedIn always gets hook, short paragraphs, hashtags; X stays under 280). The same generate call also returns the card text (`CardContent`); `build_card()` keeps only highlights backed by verified/user-stated claims, rejects invented numbers and falls back to checked claims, never filler |
 | `app/services/localize.py` | Voice note, translation (chunked ≤1000 chars, number check), narration |
 | `app/services/mock_fixtures.py` | Deterministic data when `MOCK_MODE=true` (sample repo `demo/pixel-notes`) |
+| `app/analytics.py` | Anonymous visit and event counts (daily hashed visitor, no raw IPs, no cookies); logged as JSON lines and readable at `GET /api/stats?token=` when `ADMIN_TOKEN` is set |
 | `app/ratelimit.py` | In-memory per-IP hourly and global daily cap on `POST /api/*` (429 `rate_limited`); needs a single instance |
 | `Dockerfile` | Multi-stage: Vite build, then FastAPI serves API + `frontend/dist` on `$PORT` (default 8080). Deployed on IBM Code Engine from GitHub, min and max scale 1 |
 | `app/cli.py` | `python -m app.cli "prompt"` |

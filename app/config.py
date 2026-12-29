@@ -24,6 +24,7 @@ class Settings:
     live_services: frozenset[str] = frozenset()
     limit_per_ip_per_hour: int = 40
     limit_per_day: int = 400
+    admin_token: str | None = None
 
     def is_mock(self, service: str) -> bool:
         """With MOCK_MODE=true everything is sample data except the services in LIVE_SERVICES."""
@@ -49,4 +50,5 @@ def load_settings() -> Settings:
         live_services=_live_services(),
         limit_per_ip_per_hour=int(os.getenv("LIMIT_PER_IP_PER_HOUR") or 40),
         limit_per_day=int(os.getenv("LIMIT_PER_DAY") or 400),
+        admin_token=os.getenv("ADMIN_TOKEN") or None,
     )

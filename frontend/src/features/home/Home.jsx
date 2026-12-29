@@ -1,4 +1,4 @@
-import { Box, Button, Paper, Typography } from "@mui/material";
+import { Box, Button, Link, Paper, Typography } from "@mui/material";
 import { ArrowRight, AudioLines, BadgeCheck, GitBranch, Image, Languages, PenLine } from "lucide-react";
 import { StatusBadge } from "../../components/StatusBadge";
 import { fonts, palette } from "../../theme";
@@ -132,6 +132,19 @@ export function Home({ onStart }) {
         >
           Create a drop
         </Button>
+      </Box>
+
+      <Box sx={{ borderTop: `1px solid ${palette.border}`, py: 4, textAlign: "center", color: "text.secondary" }}>
+        <Typography sx={{ fontFamily: fonts.pixel, fontSize: 10, color: palette.lime, mb: 1.25 }}>POWERED BY SARVAM.AI</Typography>
+        <Typography variant="body2">
+          Built solo for the Sarvam AI Year-End Hackathon 2026 · Track: Post More Online ·{" "}
+          <Link href="https://github.com/Swayamkh02/sarvam-build-26" target="_blank" rel="noopener noreferrer" color="inherit" underline="always">
+            Source on GitHub
+          </Link>
+        </Typography>
+        <Typography variant="caption" sx={{ display: "block", mt: 1, opacity: 0.8 }}>
+          We count visits anonymously. No cookies, and IP addresses are never stored.
+        </Typography>
       </Box>
     </Box>
   );

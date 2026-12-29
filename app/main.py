@@ -1,7 +1,8 @@
+import hmac
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -9,6 +10,7 @@ from pydantic import BaseModel
 
 from app.config import SERVICES, load_settings
 from app.errors import ApiError
+from app.analytics import Analytics
 from app.languages import LANGUAGES
 from app.ratelimit import UsageLimiter
 from app.schemas import (
@@ -57,12 +59,36 @@ limiter = UsageLimiter(settings.limit_per_ip_per_hour, settings.limit_per_day)
 async def limit_usage(request: Request, call_next):
     # Only the API calls that can spend credits count; the page and /health are free.
     if request.method == "POST" and request.url.path.startswith("/api/"):
-        forwarded = request.headers.get("x-forwarded-for", "")
-        ip = forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
-        message = limiter.check(ip)
+        message = limiter.check(_client_ip(request))
         if message:
             return JSONResponse({"detail": message, "code": "rate_limited"}, status_code=429)
     return await call_next(request)
+
+
+analytics = Analytics()
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+@app.middleware("http")
+async def track_usage(request: Request, call_next):
+    response = await call_next(request)
+    if request.method == "GET" and request.url.path == "/":
+        analytics.visit(_client_ip(request), request.headers.get("user-agent", ""), request.headers.get("referer", ""))
+    elif request.method == "POST" and request.url.path.startswith("/api/") and response.status_code == 200:
+        analytics.event(request.url.path.removeprefix("/api/"))
+    return response
+
+
+@app.get("/api/stats")
+async def stats(token: str = "") -> dict:
+    """Anonymous usage counts. Needs ADMIN_TOKEN to be set; otherwise this route does not exist."""
+    if not settings.admin_token or not hmac.compare_digest(token, settings.admin_token):
+        raise HTTPException(status_code=404)
+    return analytics.summary()
 
 
 @app.exception_handler(ApiError)

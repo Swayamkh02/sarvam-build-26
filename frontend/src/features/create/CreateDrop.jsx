@@ -25,6 +25,7 @@ import { useMascotEvents } from "../mascot/useMascotEvents";
 import { VoiceRecorder } from "./VoiceRecorder";
 
 const DAY_OPTIONS = [7, 14, 30];
+const EXAMPLE_REPOS = ["Swayamkh02/devdrop-test-notes", "Swayamkh02/devdrop-test-weather", "Swayamkh02/sarvam-build-26"];
 
 function Label({ children }) {
   return (
@@ -161,6 +162,16 @@ export function CreateDrop({ config, form, setForm, onDrop, onOpenMascotStudio, 
               ))}
             </TextField>
           </Box>
+          {!config.mock_mode && !form.repo && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mt: 1.25 }}>
+              <Typography variant="caption" color="text.secondary">
+                No repo handy? Try
+              </Typography>
+              {EXAMPLE_REPOS.map((r) => (
+                <Chip key={r} size="small" clickable variant="outlined" label={r} onClick={() => set({ repo: r })} />
+              ))}
+            </Box>
+          )}
           {config.mock_mode && form.repo !== sampleRepo && (
             <Button size="small" sx={{ mt: 1 }} onClick={() => set({ repo: sampleRepo })}>
               Use the sample repo
