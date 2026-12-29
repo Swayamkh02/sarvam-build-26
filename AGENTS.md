@@ -49,6 +49,8 @@ Chosen for DevDrop (can be revisited if a feature needs it):
 | `app/services/drops.py` | Post generation, shorten/expand/tone/adapt (rewrite for the other platform). Per-platform style rules (`PLATFORM_RULES`), story angles and a style example drive the prompt; the model returns `paragraphs` + `hashtags` and `assemble_post()` builds the text (so LinkedIn always gets hook, short paragraphs, hashtags; X stays under 280). The same generate call also returns the card text (`CardContent`); `build_card()` keeps only highlights backed by verified/user-stated claims, rejects invented numbers and falls back to checked claims, never filler |
 | `app/services/localize.py` | Voice note, translation (chunked ≤1000 chars, number check), narration |
 | `app/services/mock_fixtures.py` | Deterministic data when `MOCK_MODE=true` (sample repo `demo/pixel-notes`) |
+| `app/ratelimit.py` | In-memory per-IP hourly and global daily cap on `POST /api/*` (429 `rate_limited`); needs a single instance |
+| `Dockerfile` | Multi-stage: Vite build, then FastAPI serves API + `frontend/dist` on `$PORT` (default 8080). Deployed on IBM Code Engine from GitHub, min and max scale 1 |
 | `app/cli.py` | `python -m app.cli "prompt"` |
 | `frontend/` | Vite + React + MUI. `src/api` fetch wrappers, `src/features/{create,editor,cards,mascot}`, `theme.js`. Build with `npm run build`; `dist/` is git-ignored |
 

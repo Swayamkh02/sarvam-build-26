@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from app.config import SERVICES, load_settings
 from app.errors import ApiError
 from app.languages import LANGUAGES
+from app.ratelimit import UsageLimiter
 from app.schemas import (
     CardDesign,
     CardDesignRequest,
@@ -47,6 +48,21 @@ class SmokeTestResponse(BaseModel):
     mode: Literal["mock", "live"]
     model: str
     reply: str
+
+
+limiter = UsageLimiter(settings.limit_per_ip_per_hour, settings.limit_per_day)
+
+
+@app.middleware("http")
+async def limit_usage(request: Request, call_next):
+    # Only the API calls that can spend credits count; the page and /health are free.
+    if request.method == "POST" and request.url.path.startswith("/api/"):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        ip = forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+        message = limiter.check(ip)
+        if message:
+            return JSONResponse({"detail": message, "code": "rate_limited"}, status_code=429)
+    return await call_next(request)
 
 
 @app.exception_handler(ApiError)

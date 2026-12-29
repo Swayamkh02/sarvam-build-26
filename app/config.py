@@ -22,6 +22,8 @@ class Settings:
     timeout_seconds: float
     github_token: str | None
     live_services: frozenset[str] = frozenset()
+    limit_per_ip_per_hour: int = 40
+    limit_per_day: int = 400
 
     def is_mock(self, service: str) -> bool:
         """With MOCK_MODE=true everything is sample data except the services in LIVE_SERVICES."""
@@ -45,4 +47,6 @@ def load_settings() -> Settings:
         timeout_seconds=float(os.getenv("SARVAM_TIMEOUT_SECONDS") or 30),
         github_token=os.getenv("GITHUB_TOKEN") or None,
         live_services=_live_services(),
+        limit_per_ip_per_hour=int(os.getenv("LIMIT_PER_IP_PER_HOUR") or 40),
+        limit_per_day=int(os.getenv("LIMIT_PER_DAY") or 400),
     )

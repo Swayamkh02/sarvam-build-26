@@ -76,6 +76,8 @@ All under `/api`. Errors are always `{"detail": str, "code": str|null}`.
 | `SARVAM_API_KEY` | live mode | — | Sarvam API subscription key. Never commit it. |
 | `MOCK_MODE` | no | `false` | `true` returns deterministic fixtures, no network. |
 | `LIVE_SERVICES` | no | — | With `MOCK_MODE=true`, comma list of services that still run for real: `ingest`, `chat`, `prism`, `translate`, `stt`, `tts`. |
+| `LIMIT_PER_IP_PER_HOUR` | no | `40` | Max credit-spending API calls per IP per hour (`0` = off). |
+| `LIMIT_PER_DAY` | no | `400` | Max credit-spending API calls per day across all users (`0` = off). Single instance only. |
 | `SARVAM_BASE_URL` | no | `https://api.sarvam.ai` | Sarvam API base URL. |
 | `SARVAM_CHAT_MODEL` | no | `sarvam-105b-conversations` | Chat model. Reasoning is always off on this one, so strict JSON output works. |
 | `GITHUB_TOKEN` | no | — | Raises the GitHub API limit from 60 to 5000 requests/hour. |
