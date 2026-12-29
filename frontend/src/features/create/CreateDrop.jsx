@@ -4,54 +4,50 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Divider,
   IconButton,
-  InputBase,
+  InputAdornment,
   MenuItem,
   Paper,
-  Select,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { ArrowRight, Github, Trash2 } from "lucide-react";
+import { Bot, Github, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { api } from "../../api/client";
 import { ErrorAlert } from "../../components/ErrorAlert";
-import { deleteSaved, loadRecentRepos, loadSaved, rememberRepo } from "../../storage";
+import { SHARE } from "../editor/share";
+import { deleteSaved, loadSaved } from "../../storage";
 import { fonts, palette } from "../../theme";
 import { MASCOT_EVENTS } from "../mascot/engine/constants";
+import { PixelMascot } from "../mascot/PixelMascot";
 import { useMascotEvents } from "../mascot/useMascotEvents";
-import { GenerationProgress } from "./GenerationProgress";
-import { HeroMascot } from "./HeroMascot";
-import { ShapeDialog, ShapeSummary } from "./ShapeDialog";
+import { VoiceRecorder } from "./VoiceRecorder";
 
-const DAY_OPTIONS = [1, 7, 14, 30];
-const REPO_PATTERN = /^(?:https?:\/\/github\.com\/)?[\w.-]+\/[\w.-]+(?:\.git)?\/?$/;
+const DAY_OPTIONS = [7, 14, 30];
 
-export function CreateDrop({ config, form, setForm, onDrop, sampleRepo }) {
+function Label({ children }) {
+  return (
+    <Typography sx={{ fontFamily: fonts.pixel, fontSize: 10, color: palette.textMuted, mb: 1.25, letterSpacing: 0.5 }}>
+      {children}
+    </Typography>
+  );
+}
+
+export function CreateDrop({ config, form, setForm, onDrop, onOpenMascotStudio, sampleRepo }) {
   const { emit, triggerEvent } = useMascotEvents();
-  const [shapeOpen, setShapeOpen] = useState(false);
   const [step, setStep] = useState(null); // null | "ingest" | "generate"
-  const [ingestResult, setIngestResult] = useState(null);
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(loadSaved);
-  const [recent] = useState(loadRecentRepos);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const busy = step !== null;
 
-  const repo = form.repo.trim();
-  const repoValid = REPO_PATTERN.test(repo);
-  const showRepoHint = repo.length > 0 && !repoValid;
-  const canSubmit = repoValid && !busy;
-  const suggestions = [...(config.mock_mode ? [sampleRepo] : []), ...recent].filter((r, i, all) => all.indexOf(r) === i && r !== repo);
-
   async function createDrop() {
     setError(null);
-    setIngestResult(null);
     try {
       setStep("ingest");
       triggerEvent(MASCOT_EVENTS.PR_ANALYSIS_STARTED, "Patch is analyzing your commits and PR diffs…");
-      const ingest = await api.ingest(repo, form.days);
-      setIngestResult(ingest);
-      rememberRepo(ingest.repo.name);
+      const ingest = await api.ingest(form.repo.trim(), form.days);
 
       setStep("generate");
       emit("thinking", "Drafting your post and checking claims against git logs…");
@@ -68,7 +64,7 @@ export function CreateDrop({ config, form, setForm, onDrop, sampleRepo }) {
       if (contradicted > 0) {
         triggerEvent(
           MASCOT_EVENTS.SECURITY_WARNING,
-          `Shield flagged ${contradicted} unverified claim${contradicted > 1 ? "s" : ""}. Review in editor.`,
+          `Shield flagged ${contradicted} unverified claim${contradicted > 1 ? "s" : ""}. Review in editor.`
         );
       } else {
         triggerEvent(MASCOT_EVENTS.POST_GENERATED, "Drop ready! All claims verified against your commits.");
@@ -80,11 +76,11 @@ export function CreateDrop({ config, form, setForm, onDrop, sampleRepo }) {
         facts: generated.facts,
         post: generated.post,
         claims: generated.claims,
-        card: generated.card,
         verifiedText: generated.post,
         platform: form.platform,
         story: form.story,
-        languages: form.languages,
+        languages: form.languages ?? [],
+        card: generated.card ?? null,
       });
     } catch (e) {
       setError(e);
@@ -94,167 +90,167 @@ export function CreateDrop({ config, form, setForm, onDrop, sampleRepo }) {
     }
   }
 
-  return (
-    <Box sx={{ maxWidth: 1040, mx: "auto", display: "flex", flexDirection: "column", minHeight: { md: "calc(100vh - 240px)" } }}>
-      {/* Hero: headline, one-field start, mascot */}
-      <Box
-        sx={{
-          display: "flex",
-          gap: { xs: 3, md: 5 },
-          alignItems: "center",
-          flexDirection: { xs: "column", md: "row" },
-          flex: { md: busy || error ? "none" : 1 },
-          mb: { xs: 5, md: 4 },
-        }}
-      >
-        <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
-          <Typography variant="h1" sx={{ fontSize: { xs: 38, md: 60 }, lineHeight: 1.04 }}>
-            You build it.
-            <br />
-            <Box
-              component="span"
-              sx={{ background: `linear-gradient(90deg, ${palette.purple}, ${palette.pink})`, WebkitBackgroundClip: "text", color: "transparent" }}
-            >
-              We make it drop.
-            </Box>
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 2, mb: 3.5, maxWidth: 520, fontSize: 17 }}>
-            Turn what you shipped into a post in your language. Every claim is checked against your commits.
-          </Typography>
+  const canSubmit = form.repo.trim().length >= 3 && !busy;
+  const stepLabel = step === "ingest" ? "Reading your repo…" : "Writing and verifying…";
 
-          <Paper
-            component="form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (canSubmit) createDrop();
-            }}
+  return (
+    <Box sx={{ maxWidth: 880, mx: "auto" }}>
+      <Box sx={{ textAlign: "center", mb: { xs: 4, md: 6 } }}>
+        <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1.5, mb: 2 }}>
+          <PixelMascot mascot="byte" animation="wave" size={56} />
+          <Typography sx={{ fontFamily: fonts.pixel, fontSize: 11, color: palette.lime, letterSpacing: 1.5 }}>
+            DEVDROP // AUTOMATED DEV STORYTELLER
+          </Typography>
+        </Box>
+        <Typography variant="h2" sx={{ fontSize: { xs: 34, md: 52 }, lineHeight: 1.1 }}>
+          You build it.
+          <br />
+          <Box
+            component="span"
             sx={{
-              p: 0.75,
-              display: "flex",
-              alignItems: "center",
-              flexDirection: { xs: "column", sm: "row" },
-              gap: { xs: 0.5, sm: 0 },
-              borderRadius: 3,
-              borderColor: showRepoHint ? "error.main" : palette.border,
-              transition: "border-color .15s, box-shadow .15s",
-              "&:focus-within": { borderColor: palette.purple, boxShadow: "0 0 0 4px rgba(152,117,255,0.2)" },
+              background: `linear-gradient(90deg, ${palette.purple}, ${palette.pink})`,
+              WebkitBackgroundClip: "text",
+              color: "transparent",
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", flex: 1, width: "100%", minWidth: 0, pl: 1.75 }}>
-              <Github size={20} color={palette.textMuted} />
-              <InputBase
-                value={form.repo}
-                onChange={(e) => set({ repo: e.target.value })}
-                placeholder="owner/name or a GitHub URL"
-                disabled={busy}
-                fullWidth
-                autoFocus
-                inputProps={{
-                  "aria-label": "Public GitHub repo",
-                  spellCheck: false,
-                  autoCapitalize: "none",
-                  autoComplete: "off",
-                  "data-1p-ignore": true,
-                  "data-lpignore": true,
-                }}
-                sx={{ ml: 1.25, py: 1, fontSize: 16 }}
-              />
-            </Box>
-            <Divider orientation="vertical" flexItem sx={{ my: 1, display: { xs: "none", sm: "block" } }} />
-            <Select
-              variant="standard"
-              disableUnderline
+            We make it drop.
+          </Box>
+        </Typography>
+        <Typography color="text.secondary" sx={{ mt: 2, maxWidth: 560, mx: "auto" }}>
+          Turn what you shipped into social drops and high-res cards in English and 10 Indian languages. Every claim checked against git.
+        </Typography>
+      </Box>
+
+      <Paper sx={{ p: { xs: 2.5, md: 4 } }}>
+        <Box
+          component="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (canSubmit) createDrop();
+          }}
+        >
+          <Label>1 · YOUR REPO</Label>
+          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+            <TextField
+              value={form.repo}
+              onChange={(e) => set({ repo: e.target.value })}
+              placeholder="owner/name or a GitHub URL"
+              label="Public GitHub repo"
+              disabled={busy}
+              sx={{ flex: "1 1 320px" }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Github size={18} />
+                  </InputAdornment>
+                ),
+              }}
+            />
+            <TextField
+              select
+              label="Look back"
               value={form.days}
               onChange={(e) => set({ days: Number(e.target.value) })}
               disabled={busy}
-              inputProps={{ "aria-label": "Look back" }}
-              sx={{ minWidth: 140, px: 1.5, width: { xs: "100%", sm: "auto" }, fontSize: 14.5, color: palette.textMuted }}
+              sx={{ width: 140 }}
             >
               {DAY_OPTIONS.map((d) => (
                 <MenuItem key={d} value={d}>
-                  {d === 1 ? "Last 24 hours" : `Last ${d} days`}
+                  {d} days
                 </MenuItem>
               ))}
-            </Select>
-            <Button
-              type="submit"
-              size="large"
-              variant="contained"
-              disabled={!canSubmit}
-              endIcon={busy ? <CircularProgress size={16} color="inherit" /> : <ArrowRight size={18} />}
-              sx={{
-                px: 3,
-                py: 1.4,
-                borderRadius: 2.5,
-                width: { xs: "100%", sm: "auto" },
-                whiteSpace: "nowrap",
-                background: canSubmit ? `linear-gradient(90deg, ${palette.purple}, ${palette.pink})` : undefined,
-                color: "#fff",
-              }}
-            >
-              {busy ? "Working…" : "Create Drop"}
-            </Button>
-          </Paper>
-
-          <Box sx={{ mt: 1.5, minHeight: 32, display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
-            {showRepoHint ? (
-              <Typography variant="caption" color="error.main">
-                Use the owner/name format, like vercel/next.js, or paste the repo's GitHub URL.
-              </Typography>
-            ) : (
-              suggestions.length > 0 && (
-                <>
-                  <Typography variant="caption" color="text.secondary">
-                    {config.mock_mode ? "Try" : "Recent"}:
-                  </Typography>
-                  {suggestions.map((r) => (
-                    <Chip key={r} size="small" label={r} clickable disabled={busy} onClick={() => set({ repo: r })} sx={{ fontFamily: fonts.mono }} />
-                  ))}
-                </>
-              )
-            )}
+            </TextField>
           </Box>
-          <ShapeSummary config={config} form={form} onOpen={() => setShapeOpen(true)} disabled={busy} />
-        </Box>
+          {config.mock_mode && form.repo !== sampleRepo && (
+            <Button size="small" sx={{ mt: 1 }} onClick={() => set({ repo: sampleRepo })}>
+              Use the sample repo
+            </Button>
+          )}
 
-        <Box sx={{ display: { xs: "none", md: "block" } }}>
-          <HeroMascot />
-        </Box>
-      </Box>
+          <Box sx={{ mt: 4 }}>
+            <Label>2 · WHAT'S THE STORY?</Label>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {config.stories.map((s) => (
+                <Chip
+                  key={s.id}
+                  label={s.label}
+                  clickable
+                  disabled={busy}
+                  onClick={() => {
+                    set({ story: s.id });
+                    triggerEvent(MASCOT_EVENTS.STORY_CREATED, `Story chosen: ${s.label}`);
+                  }}
+                  color={form.story === s.id ? "primary" : "default"}
+                  variant={form.story === s.id ? "filled" : "outlined"}
+                />
+              ))}
+            </Box>
+          </Box>
 
-      <ErrorAlert error={error} onRetry={createDrop} sx={{ mb: 3 }} />
-
-      {busy && <GenerationProgress step={step} ingest={ingestResult} />}
-
-      <ShapeDialog
-        open={shapeOpen}
-        onClose={() => setShapeOpen(false)}
-        config={config}
-        form={form}
-        set={set}
-        onCreate={createDrop}
-        canSubmit={canSubmit}
-      />
-
-      {!busy && saved.length > 0 && (
-        <Box sx={{ mt: 2, pb: 1 }}>
-          <Typography sx={{ fontFamily: fonts.pixel, fontSize: 10, color: palette.purple, mb: 1.5 }}>PICK UP WHERE YOU LEFT OFF</Typography>
-          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "repeat(auto-fill, minmax(260px, 1fr))" } }}>
-            {saved.map((d) => (
-              <Paper
-                key={d.id}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.5,
-                  borderRadius: 8,
-                  pl: 2.5,
-                  pr: 1,
-                  py: 1,
-                  transition: "border-color .15s, transform .15s",
-                  "&:hover": { borderColor: palette.purple, transform: "translateY(-1px)" },
-                }}
+          <Box sx={{ mt: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>
+            <Box>
+              <Label>3 · WHERE WILL IT GO?</Label>
+              <ToggleButtonGroup
+                exclusive
+                value={form.platform}
+                onChange={(_, v) => v && set({ platform: v })}
+                disabled={busy}
+                aria-label="Platform"
               >
+                {config.platforms.map((p) => (
+                  <ToggleButton key={p} value={p} sx={{ px: 3 }}>
+                    {SHARE[p]?.name ?? p}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            </Box>
+          </Box>
+
+          <Box sx={{ mt: 4 }}>
+            <Label>4 · WHAT DO YOU WANT TO SAY? (OPTIONAL, BUT IT HELPS MOST)</Label>
+            <VoiceRecorder disabled={busy} onTranscript={(t) => set({ voiceText: t })} />
+            <TextField
+              fullWidth
+              multiline
+              minRows={2}
+              value={form.voiceText}
+              onChange={(e) => set({ voiceText: e.target.value })}
+              placeholder="The main point of your post, in your own words. The post is built around this."
+              disabled={busy}
+              sx={{ mt: 1.5 }}
+              inputProps={{ maxLength: 1000, "aria-label": "Your own words" }}
+              helperText="The post is written around this. Claims that come only from here are marked “Your word”."
+            />
+          </Box>
+
+          <ErrorAlert error={error} onRetry={createDrop} sx={{ mt: 3 }} />
+
+          <Button
+            type="submit"
+            size="large"
+            variant="contained"
+            disabled={!canSubmit}
+            startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <Sparkles size={18} />}
+            sx={{
+              mt: 4,
+              py: 1.5,
+              px: 4,
+              width: { xs: "100%", sm: "auto" },
+              background: canSubmit ? `linear-gradient(90deg, ${palette.purple}, ${palette.pink})` : undefined,
+              color: "#fff",
+            }}
+          >
+            {busy ? stepLabel : "Create Drop"}
+          </Button>
+        </Box>
+      </Paper>
+
+      {saved.length > 0 && (
+        <Box sx={{ mt: 5 }}>
+          <Label>CONTINUE A SAVED DROP</Label>
+          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+            {saved.map((d) => (
+              <Paper key={d.id} sx={{ p: 2, display: "flex", alignItems: "center", gap: 1 }}>
                 <Box
                   component="button"
                   type="button"
@@ -272,7 +268,7 @@ export function CreateDrop({ config, form, setForm, onDrop, sampleRepo }) {
                     {d.repo.name}
                   </Typography>
                   <Typography noWrap variant="body2" color="text.secondary">
-                    {d.platform === "x" ? "X" : "LinkedIn"} · {new Date(d.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {d.post}
+                    {SHARE[d.platform]?.name ?? d.platform} · {new Date(d.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {d.post}
                   </Typography>
                 </Box>
                 <IconButton
@@ -288,6 +284,21 @@ export function CreateDrop({ config, form, setForm, onDrop, sampleRepo }) {
               </Paper>
             ))}
           </Box>
+        </Box>
+      )}
+
+      {/* Subtle Mascot Playground Link */}
+      {onOpenMascotStudio && (
+        <Box sx={{ mt: 6, textAlign: "center" }}>
+          <Button
+            size="small"
+            variant="text"
+            onClick={onOpenMascotStudio}
+            startIcon={<Bot size={15} color={palette.purple} />}
+            sx={{ color: palette.textMuted, fontSize: 12, textTransform: "none" }}
+          >
+            Looking for the Pixel Mascot Animation Studio? Open Mascot Lab →
+          </Button>
         </Box>
       )}
     </Box>

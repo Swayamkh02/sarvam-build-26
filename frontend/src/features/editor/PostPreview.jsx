@@ -14,6 +14,9 @@ import {
 import { fonts, palette } from "../../theme";
 
 export const X_LIMIT = 280;
+// Platforms with a hard character limit.
+export const POST_LIMITS = { x: 280, bluesky: 300, threads: 500 };
+const PLATFORM_NAME = { threads: "Threads", bluesky: "Bluesky", reddit: "Reddit" };
 
 export function charCount(text) {
   return [...text].length;
@@ -120,8 +123,49 @@ function LinkedInPost({ text, author }) {
   );
 }
 
+// Threads, Bluesky and Reddit share one plain layout; Reddit shows the first line as its title.
+function PlainPost({ platform, text, author }) {
+  const limit = POST_LIMITS[platform];
+  const chars = [...text];
+  const over = limit ? chars.length - limit : 0;
+  const [first, ...rest] = text.split("\n");
+  const muted = "#8A8F98";
+  return (
+    <Box sx={{ bgcolor: "#101114", color: "#E7E9EA", border: "1px solid #2A2D33", borderRadius: 3, p: 2, fontFamily: fonts.ui }}>
+      <Box sx={{ display: "flex", gap: 1.5 }}>
+        <Avatar name={author} />
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.75 }}>
+            <Typography noWrap sx={{ fontWeight: 700, fontSize: 15 }}>
+              {author}
+            </Typography>
+            <Typography sx={{ color: muted, fontSize: 13 }}>on {PLATFORM_NAME[platform]} · now</Typography>
+          </Box>
+          {platform === "reddit" ? (
+            <>
+              <Typography sx={{ fontWeight: 700, fontSize: 17, lineHeight: 1.3, mt: 0.75, wordBreak: "break-word" }}>{first}</Typography>
+              <Typography sx={{ whiteSpace: "pre-wrap", fontSize: 14.5, lineHeight: 1.5, wordBreak: "break-word", mt: 1 }}>
+                {rest.join("\n").trim()}
+              </Typography>
+            </>
+          ) : (
+            <Typography sx={{ whiteSpace: "pre-wrap", fontSize: 15, lineHeight: 1.45, wordBreak: "break-word", mt: 0.5 }}>{text}</Typography>
+          )}
+          {over > 0 && (
+            <Typography variant="caption" sx={{ color: "#F4212E", fontWeight: 600, display: "block", mt: 1 }}>
+              {over} characters over the {PLATFORM_NAME[platform]} limit.
+            </Typography>
+          )}
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
 // A visual mock of how the post will look. Not an embed.
 export function PostPreview({ platform, text, author }) {
   const name = author ?? "you";
-  return platform === "x" ? <XPost text={text} author={name} /> : <LinkedInPost text={text} author={name} />;
+  if (platform === "x") return <XPost text={text} author={name} />;
+  if (platform === "linkedin") return <LinkedInPost text={text} author={name} />;
+  return <PlainPost platform={platform} text={text} author={name} />;
 }

@@ -1,8 +1,7 @@
-import { fonts, palette } from "../../../theme";
+import { fonts } from "../../../theme";
 import { PixelCanvasRenderer } from "../../mascot/engine/PixelCanvasRenderer";
 import { CARD_FORMATS } from "./formats";
-
-export const CARD_SIZE = 1080;
+import { CARD_THEMES } from "./themes";
 
 const METRIC_LABELS = {
   commits: "Commits Logged",
@@ -13,7 +12,16 @@ const METRIC_LABELS = {
   files_changed: "Files Shipped",
 };
 
-export function AchievementCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef, format = "square" }) {
+export function AchievementCard({
+  fields,
+  metrics = [],
+  allVerified,
+  mascotConfig = {},
+  cardRef,
+  format = "square",
+  theme = "cyber_neon",
+  options = {},
+}) {
   const {
     mascot = "byte",
     animation = "celebrate",
@@ -22,9 +30,20 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
     placement = "bottom-right",
   } = mascotConfig;
 
+  const {
+    badgeText,
+    author,
+    backgroundPattern = "mesh",
+    verifiedStamp = true,
+  } = options;
+
+  const t = CARD_THEMES[theme] || CARD_THEMES.cyber_neon;
   const formatConfig = CARD_FORMATS[format] || CARD_FORMATS.square;
   const isStory = format === "story";
   const isPortrait = format === "portrait";
+  const isLandscape = format === "landscape";
+
+  const headerBadge = badgeText || (isStory ? "INSTAGRAM STORY // PRO SHIPPER" : isLandscape ? "PRO SHIPPER // RELEASE" : "ACHIEVEMENT UNLOCKED // PRO SHIPPER");
 
   return (
     <div
@@ -33,9 +52,9 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
         width: formatConfig.width,
         height: formatConfig.height,
         boxSizing: "border-box",
-        padding: isStory ? "84px 64px" : isPortrait ? "68px 56px" : 64,
-        background: `radial-gradient(${isStory ? "1100px 900px" : "900px 600px"} at 100% 0%, rgba(199,243,107,0.22), transparent 60%), radial-gradient(${isStory ? "1000px 800px" : "800px 500px"} at 0% 100%, rgba(152,117,255,0.35), transparent 60%), #130F20`,
-        color: palette.text,
+        padding: isStory ? "84px 64px" : isLandscape ? "44px 56px" : isPortrait ? "68px 56px" : 64,
+        background: t.bgGradient,
+        color: t.textColor,
         fontFamily: fonts.ui,
         display: "flex",
         flexDirection: "column",
@@ -43,14 +62,40 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
         overflow: "hidden",
       }}
     >
-      {/* Outer Cyber Grid Frame */}
+      {/* Background Pattern Layer */}
+      {backgroundPattern === "grid" && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: 0.14,
+            backgroundImage: `linear-gradient(${t.primary} 1px, transparent 1px), linear-gradient(90deg, ${t.primary} 1px, transparent 1px)`,
+            backgroundSize: "32px 32px",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      {backgroundPattern === "dots" && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: 0.16,
+            backgroundImage: `radial-gradient(${t.accent} 1.5px, transparent 1.5px)`,
+            backgroundSize: "24px 24px",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {/* Outer Cyber Frame */}
       <div
         style={{
           position: "absolute",
-          inset: isStory ? "32px 24px" : 20,
-          border: `3px solid rgba(199, 243, 107, 0.45)`,
+          inset: isStory ? "32px 24px" : isLandscape ? "20px 24px" : 20,
+          border: `3px solid ${t.border}`,
           borderRadius: isStory ? 24 : 16,
-          boxShadow: `inset 0 0 40px rgba(152,117,255,0.15)`,
+          boxShadow: `inset 0 0 40px ${t.primary}22`,
           pointerEvents: "none",
         }}
       />
@@ -62,56 +107,89 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
             display: "inline-flex",
             alignItems: "center",
             gap: 12,
-            padding: "10px 24px",
-            background: "rgba(199, 243, 107, 0.15)",
-            border: `2px solid ${palette.lime}`,
+            padding: isLandscape ? "6px 18px" : "10px 24px",
+            background: `${t.accent}20`,
+            border: `2px solid ${t.accent}`,
             borderRadius: 999,
           }}
         >
-          <span style={{ fontFamily: fonts.pixel, fontSize: 18, color: palette.lime }}>★</span>
-          <span style={{ fontFamily: fonts.pixel, fontSize: 16, color: palette.lime, letterSpacing: 2 }}>
-            {isStory ? "INSTAGRAM STORY // PRO SHIPPER" : "ACHIEVEMENT UNLOCKED // PRO SHIPPER"}
+          <span style={{ fontFamily: fonts.pixel, fontSize: isLandscape ? 14 : 18, color: t.accent }}>★</span>
+          <span style={{ fontFamily: fonts.pixel, fontSize: isLandscape ? 13 : 16, color: t.accent, letterSpacing: 2 }}>
+            {headerBadge}
           </span>
         </div>
-        <div style={{ fontFamily: fonts.mono, fontSize: 20, color: palette.textMuted }}>
-          LEVEL 99 · DEVDROP
-        </div>
+
+        {author?.enabled && author.handle ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {author.avatarUrl ? (
+              <img
+                src={author.avatarUrl}
+                alt={author.handle}
+                style={{ width: 36, height: 36, borderRadius: "50%", border: `2px solid ${t.primary}` }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: "50%",
+                  background: t.primary,
+                  color: "#000",
+                  fontFamily: fonts.mono,
+                  fontWeight: 700,
+                  fontSize: 16,
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                {author.name ? author.name[0].toUpperCase() : "@"}
+              </div>
+            )}
+            <div style={{ fontFamily: fonts.mono, fontSize: 18, color: t.textMuted }}>
+              {author.handle.startsWith("@") ? author.handle : `@${author.handle}`}
+            </div>
+          </div>
+        ) : (
+          <div style={{ fontFamily: fonts.mono, fontSize: isLandscape ? 16 : 20, color: t.textMuted }}>
+            LEVEL 99 · DEVDROP
+          </div>
+        )}
       </div>
 
       {/* Title & Subtitle */}
-      <div style={{ marginTop: isStory ? 64 : 40, zIndex: 2 }}>
+      <div style={{ marginTop: isStory ? 64 : isLandscape ? 20 : 36, zIndex: 2 }}>
         <div
           style={{
-            fontSize: isStory ? 84 : 72,
+            fontSize: isStory ? 84 : isLandscape ? 56 : 72,
             fontWeight: 800,
             lineHeight: 1.05,
             letterSpacing: "-0.03em",
-            background: `linear-gradient(135deg, #FFFFFF, ${palette.lime})`,
+            background: `linear-gradient(135deg, ${t.textColor}, ${t.accent})`,
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
           }}
         >
           {fields.title}
         </div>
-        <div style={{ marginTop: 14, fontSize: isStory ? 34 : 30, color: palette.pink, fontWeight: 600 }}>
+        <div style={{ marginTop: 10, fontSize: isStory ? 34 : isLandscape ? 24 : 30, color: t.secondary, fontWeight: 600 }}>
           {fields.subtitle}
         </div>
       </div>
 
       {/* Highlight Bullet Points */}
-      <div style={{ marginTop: isStory ? 48 : 32, display: "grid", gap: isStory ? 24 : 16, zIndex: 2 }}>
-        {fields.bullets.filter(Boolean).map((bullet, i) => (
+      <div style={{ marginTop: isStory ? 48 : isLandscape ? 20 : 30, display: "grid", gap: isStory ? 24 : isLandscape ? 12 : 16, zIndex: 2 }}>
+        {fields.bullets.filter(Boolean).slice(0, isLandscape ? 2 : 3).map((bullet, i) => (
           <div
             key={i}
             style={{
               display: "flex",
               alignItems: "center",
               gap: 20,
-              padding: isStory ? "18px 26px" : "14px 22px",
+              padding: isStory ? "18px 26px" : isLandscape ? "10px 18px" : "14px 22px",
               background: "rgba(255, 255, 255, 0.04)",
               borderRadius: 14,
               border: "1px solid rgba(255, 255, 255, 0.08)",
-              fontSize: isStory ? 32 : 28,
+              fontSize: isStory ? 32 : isLandscape ? 22 : 28,
               lineHeight: 1.3,
             }}
           >
@@ -120,8 +198,8 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
                 width: 26,
                 height: 26,
                 borderRadius: "50%",
-                background: palette.lime,
-                color: palette.ink,
+                background: t.accent,
+                color: "#000",
                 display: "grid",
                 placeItems: "center",
                 fontFamily: fonts.mono,
@@ -144,20 +222,20 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
         <div
           style={{
             display: "flex",
-            gap: 20,
-            marginBottom: isStory ? 44 : 28,
+            gap: 16,
+            marginBottom: isStory ? 44 : isLandscape ? 18 : 28,
             zIndex: 2,
             ...(isStory ? { flexDirection: "column" } : {}),
           }}
         >
           {metrics.map((m) => (
             <div
-              key={m.name}
+              key={m.name || m.label}
               style={{
                 flex: 1,
-                padding: isStory ? "20px 28px" : "20px 24px",
-                background: "linear-gradient(180deg, rgba(152,117,255,0.18), rgba(33,27,54,0.8))",
-                border: `2px solid ${palette.purple}`,
+                padding: isStory ? "20px 28px" : isLandscape ? "14px 18px" : "18px 22px",
+                background: `linear-gradient(180deg, ${t.primary}25, ${t.cardBg})`,
+                border: `2px solid ${t.primary}`,
                 borderRadius: 16,
                 boxShadow: `0 8px 30px rgba(0,0,0,0.3)`,
                 display: isStory ? "flex" : "block",
@@ -168,9 +246,9 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
               <div
                 style={{
                   fontFamily: fonts.mono,
-                  fontSize: isStory ? 48 : 50,
+                  fontSize: isStory ? 48 : isLandscape ? 38 : 48,
                   fontWeight: 700,
-                  color: palette.lime,
+                  color: t.accent,
                   lineHeight: 1,
                 }}
               >
@@ -178,15 +256,15 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
               </div>
               <div
                 style={{
-                  fontSize: isStory ? 24 : 20,
-                  color: palette.textMuted,
-                  marginTop: isStory ? 0 : 8,
+                  fontSize: isStory ? 24 : isLandscape ? 16 : 18,
+                  color: t.textMuted,
+                  marginTop: isStory ? 0 : 6,
                   fontWeight: 500,
                   textTransform: "uppercase",
                   letterSpacing: 1,
                 }}
               >
-                {METRIC_LABELS[m.name] || m.name}
+                {m.label || METRIC_LABELS[m.name] || m.name}
               </div>
             </div>
           ))}
@@ -200,25 +278,25 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
             key={tag}
             style={{
               fontFamily: fonts.mono,
-              fontSize: 22,
+              fontSize: isLandscape ? 18 : 22,
               fontWeight: 600,
-              padding: "8px 20px",
+              padding: isLandscape ? "4px 14px" : "8px 20px",
               borderRadius: 999,
-              background: "rgba(101, 199, 255, 0.15)",
-              color: palette.blue,
-              border: "1px solid rgba(101, 199, 255, 0.3)",
+              background: `${t.highlight}20`,
+              color: t.highlight,
+              border: `1px solid ${t.highlight}40`,
             }}
           >
             #{tag}
           </span>
         ))}
         <span style={{ flex: 1 }} />
-        {allVerified && (
+        {verifiedStamp && allVerified && (
           <span
             style={{
               fontFamily: fonts.mono,
-              fontSize: 20,
-              color: palette.lime,
+              fontSize: isLandscape ? 16 : 20,
+              color: t.accent,
               display: "flex",
               alignItems: "center",
               gap: 8,
@@ -234,12 +312,12 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
         style={{
           position: "absolute",
           ...(placement === "top-right"
-            ? { top: isStory ? 100 : 72, right: isStory ? 72 : 72 }
+            ? { top: isStory ? 100 : isLandscape ? 40 : 72, right: isStory ? 72 : isLandscape ? 60 : 72 }
             : placement === "bottom-left"
-            ? { bottom: isStory ? 140 : 100, left: 60 }
+            ? { bottom: isStory ? 140 : isLandscape ? 80 : 100, left: 60 }
             : placement === "center"
-            ? { top: "50%", right: 80, transform: "translateY(-50%)" }
-            : { bottom: isStory ? 140 : 100, right: 60 }),
+            ? { top: "50%", right: isLandscape ? 60 : 80, transform: "translateY(-50%)" }
+            : { bottom: isStory ? 140 : isLandscape ? 80 : 100, right: 60 }),
           zIndex: 4,
           filter: "drop-shadow(0 12px 28px rgba(0,0,0,0.6))",
         }}
@@ -248,7 +326,7 @@ export function AchievementCard({ fields, metrics = [], allVerified, mascotConfi
           mascot={mascot}
           animation={animation}
           frameIndex={frameIndex}
-          size={isStory && placement === "bottom-right" ? size * 1.15 : size}
+          size={isLandscape ? size * 0.85 : isStory && placement === "bottom-right" ? size * 1.15 : size}
           renderMode="svg"
         />
       </div>

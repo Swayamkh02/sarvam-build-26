@@ -1,5 +1,5 @@
 import { Box, ButtonBase, Chip, Typography } from "@mui/material";
-import { Bug, CalendarCheck, Check, Flag, Hammer, Lightbulb, Linkedin, Trophy, Twitter } from "lucide-react";
+import { AtSign, Bug, CalendarCheck, Check, Cloud, Flag, Hammer, Lightbulb, Linkedin, MessageCircle, Trophy, Twitter } from "lucide-react";
 import { fonts, palette } from "../../theme";
 
 export function Section({ label, title, hint, children }) {
@@ -33,6 +33,9 @@ const STORY_META = {
 export const PLATFORM_META = {
   linkedin: { Icon: Linkedin, name: "LinkedIn", hint: "Long-form with a hook" },
   x: { Icon: Twitter, name: "X", hint: "One punchy post, 280 chars" },
+  threads: { Icon: AtSign, name: "Threads", hint: "Casual and conversational" },
+  bluesky: { Icon: Cloud, name: "Bluesky", hint: "Dry and specific, 300 chars" },
+  reddit: { Icon: MessageCircle, name: "Reddit", hint: "Title and honest write-up" },
 };
 
 export const NATIVE_NAMES = {

@@ -32,12 +32,12 @@ import { MASCOT_EVENTS } from "../mascot/engine/constants";
 import { useMascotEvents } from "../mascot/useMascotEvents";
 import { ClaimsPanel } from "./ClaimsPanel";
 import { EvidenceDrawer } from "./EvidenceDrawer";
-import { charCount } from "./PostPreview";
+import { charCount, POST_LIMITS } from "./PostPreview";
 import { PreviewPanel } from "./PreviewPanel";
 import { ShareGate } from "./ShareGate";
+import { SHARE } from "./share";
 
 const TONES = ["Casual", "Professional", "Excited", "Humble", "Technical"];
-const PLATFORM_LABEL = { linkedin: "LinkedIn", x: "X" };
 
 export function Editor({ config, drop, setDrop, onMakeCard }) {
   const { emit, triggerEvent } = useMascotEvents();
@@ -50,7 +50,7 @@ export function Editor({ config, drop, setDrop, onMakeCard }) {
   const [toast, setToast] = useState("");
 
   const stale = drop.post !== drop.verifiedText;
-  const limit = drop.platform === "x" ? 280 : null;
+  const limit = POST_LIMITS[drop.platform] ?? null;
   const length = charCount(drop.post);
   // Claims that aren't backed by the repo. "Your word" claims come from the voice note and are fine.
   const issues = drop.claims.filter((c) => c.status !== "verified" && c.status !== "user_stated");
@@ -72,27 +72,30 @@ export function Editor({ config, drop, setDrop, onMakeCard }) {
     }
   }
 
-  const transform = (action, tone) =>
+  // Check `text` against the repo, store the result, and tell the mascot.
+  async function checkClaims(text) {
+    triggerEvent(MASCOT_EVENTS.PR_ANALYSIS_STARTED, "Checking every claim against git facts…");
+    const { claims } = await api.verify(text, drop.facts, drop.stats);
+    update({ claims, verifiedText: text });
+    const bad = claims.filter((c) => c.status === "contradicted").length;
+    if (bad > 0) {
+      triggerEvent(MASCOT_EVENTS.SECURITY_WARNING, `${bad} claim${bad > 1 ? "s don't" : " doesn't"} match your repo.`);
+    } else {
+      triggerEvent(MASCOT_EVENTS.POST_GENERATED, "All claims verified against commits!");
+    }
+  }
+
+  // Rewrites the post, then re-checks the new wording so the user never has to.
+  const transform = (action, tone, platform = drop.platform) =>
     run("transform", async () => {
-      emit("thinking", "Rewriting post with Sarvam 105B…");
-      const { text } = await api.transform(drop.post, action, tone);
-      setUndo(drop.post);
-      update({ post: text });
-      emit("happy", "Done. Re-verify to check the new wording against commits.");
+      emit("thinking", action === "adapt" ? `Rewriting for ${SHARE[platform].name}…` : "Rewriting post with Sarvam 105B…");
+      const { text } = await api.transform(drop.post, action, tone, platform);
+      setUndo({ post: drop.post, platform: drop.platform, claims: drop.claims, verifiedText: drop.verifiedText });
+      update({ post: text, platform });
+      await checkClaims(text);
     });
 
-  const verify = () =>
-    run("verify", async () => {
-      triggerEvent(MASCOT_EVENTS.PR_ANALYSIS_STARTED, "Checking every claim against git facts…");
-      const { claims } = await api.verify(drop.post, drop.facts, drop.stats);
-      update({ claims, verifiedText: drop.post });
-      const bad = claims.filter((c) => c.status === "contradicted").length;
-      if (bad > 0) {
-        triggerEvent(MASCOT_EVENTS.SECURITY_WARNING, `${bad} claim${bad > 1 ? "s don't" : " doesn't"} match your repo.`);
-      } else {
-        triggerEvent(MASCOT_EVENTS.POST_GENERATED, "All claims verified against commits!");
-      }
-    });
+  const verify = () => run("verify", () => checkClaims(drop.post));
 
   function save() {
     const saved = saveDrop(drop);
@@ -117,12 +120,13 @@ export function Editor({ config, drop, setDrop, onMakeCard }) {
           size="small"
           exclusive
           value={drop.platform}
-          onChange={(_, v) => v && update({ platform: v })}
-          aria-label="Platform preview"
+          disabled={!!busy}
+          onChange={(_, v) => v && v !== drop.platform && transform("adapt", undefined, v)}
+          aria-label="Rewrite for platform"
         >
           {config.platforms.map((p) => (
             <ToggleButton key={p} value={p} sx={{ px: 2 }}>
-              {PLATFORM_LABEL[p] ?? p}
+              {SHARE[p]?.name ?? p}
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
@@ -131,7 +135,7 @@ export function Editor({ config, drop, setDrop, onMakeCard }) {
           endIcon={<ArrowRight size={16} />}
           startIcon={<Image size={16} />}
           onClick={onMakeCard}
-          sx={{ background: `linear-gradient(90deg, ${palette.purple}, ${palette.pink})`, color: "#fff" }}
+          sx={{ bgcolor: palette.purple, color: "#fff", boxShadow: "none", "&:hover": { bgcolor: palette.purple, filter: "brightness(1.12)", boxShadow: "none" } }}
         >
           Make the card
         </Button>
@@ -186,7 +190,7 @@ export function Editor({ config, drop, setDrop, onMakeCard }) {
                   size="small"
                   startIcon={<Undo2 size={14} />}
                   onClick={() => {
-                    update({ post: undo });
+                    update(undo);
                     setUndo(null);
                   }}
                 >
@@ -246,7 +250,7 @@ export function Editor({ config, drop, setDrop, onMakeCard }) {
         stale={stale}
         issues={issues}
         verifying={busy === "verify"}
-        platformLabel={drop.platform === "x" ? "Post on X" : "Post on LinkedIn"}
+        platformLabel={SHARE[drop.platform].label}
         onVerify={verify}
         onEdit={() => setPending(null)}
         onProceed={() => {

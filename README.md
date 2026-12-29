@@ -16,7 +16,7 @@ React (Vite, MUI)  ──fetch /api──►  FastAPI  ──►  GitHub REST AP
 
 | Step | Sarvam product | Endpoint |
 |---|---|---|
-| Write the post, extract claims, shorten/expand/tone | Sarvam 105B (`sarvam-105b`) | `POST /v2/chat/completions` |
+| Write the post, extract claims, shorten/expand/tone | Sarvam 105B (`sarvam-105b-conversations`) | `POST /v2/chat/completions` |
 | Check each claim against commits/PRs | Sarvam Prism | `POST /v2/systemone` |
 | Voice note to text | Saaras v4 | `POST /speech-to-text` |
 | Translate into 10 Indian languages | Mayura (`mayura:v1`) | `POST /translate` |
@@ -75,7 +75,8 @@ All under `/api`. Errors are always `{"detail": str, "code": str|null}`.
 |---|---|---|---|
 | `SARVAM_API_KEY` | live mode | — | Sarvam API subscription key. Never commit it. |
 | `MOCK_MODE` | no | `false` | `true` returns deterministic fixtures, no network. |
+| `LIVE_SERVICES` | no | — | With `MOCK_MODE=true`, comma list of services that still run for real: `ingest`, `chat`, `prism`, `translate`, `stt`, `tts`. |
 | `SARVAM_BASE_URL` | no | `https://api.sarvam.ai` | Sarvam API base URL. |
-| `SARVAM_CHAT_MODEL` | no | `sarvam-105b` | Chat model (`sarvam-105b` or `sarvam-105b-conversations`). |
+| `SARVAM_CHAT_MODEL` | no | `sarvam-105b-conversations` | Chat model. Reasoning is always off on this one, so strict JSON output works. |
 | `GITHUB_TOKEN` | no | — | Raises the GitHub API limit from 60 to 5000 requests/hour. |
 | `SARVAM_TIMEOUT_SECONDS` | no | `30` | Per-request timeout (connect timeout is 5s). |

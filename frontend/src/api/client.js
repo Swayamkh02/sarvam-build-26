@@ -35,7 +35,9 @@ export const api = {
   ingest: (repo, days) => request("/api/ingest", { json: { repo, days } }),
   generate: (payload) => request("/api/drops/generate", { json: payload }),
   verify: (text, facts, stats) => request("/api/claims/verify", { json: { text, facts, stats } }),
-  transform: (text, action, tone) => request("/api/drops/transform", { json: { text, action, tone } }),
+  transform: (text, action, tone, platform) =>
+    request("/api/drops/transform", { json: { text, action, tone, platform } }),
+  designCard: (payload) => request("/api/cards/design", { json: payload }),
   translate: (text, targetLanguageCode, mode) =>
     request("/api/translate", { json: { text, target_language_code: targetLanguageCode, mode } }),
   narrate: (text, languageCode) =>

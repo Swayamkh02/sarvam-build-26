@@ -26,6 +26,15 @@ export const CARD_FORMATS = {
     height: 1920,
     aspectRatio: "9 / 16",
   },
+  landscape: {
+    id: "landscape",
+    label: "Banner / Feed",
+    aspect: "16:9",
+    sublabel: "1200×675 · Twitter / LinkedIn / README",
+    width: 1200,
+    height: 675,
+    aspectRatio: "16 / 9",
+  },
 };
 
 export const DEFAULT_FORMAT = CARD_FORMATS.square;

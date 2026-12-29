@@ -5,6 +5,7 @@ import { MascotDropCard } from "./MascotDropCard";
 import { TechBentoCard } from "./TechBentoCard";
 import { ArcadeCard } from "../ArcadeCard";
 import { CARD_FORMATS, DEFAULT_FORMAT } from "./formats";
+import { CARD_THEMES, DEFAULT_THEME } from "./themes";
 
 export const TEMPLATES = [
   {
@@ -68,4 +69,6 @@ export {
   ArcadeCard,
   CARD_FORMATS,
   DEFAULT_FORMAT,
+  CARD_THEMES,
+  DEFAULT_THEME,
 };

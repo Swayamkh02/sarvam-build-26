@@ -14,6 +14,31 @@ export const SHARE = {
     style: { bgcolor: "#0A66C2", color: "#fff" },
     hover: { bgcolor: "#004182" },
   },
+  threads: {
+    name: "Threads",
+    label: "Post on Threads",
+    url: (t) => `https://www.threads.net/intent/post?text=${encodeURIComponent(t)}`,
+    style: { bgcolor: "#fff", color: "#000" },
+    hover: { bgcolor: "#E7E9EA" },
+  },
+  bluesky: {
+    name: "Bluesky",
+    label: "Post on Bluesky",
+    url: (t) => `https://bsky.app/intent/compose?text=${encodeURIComponent(t)}`,
+    style: { bgcolor: "#0085FF", color: "#fff" },
+    hover: { bgcolor: "#0065BF" },
+  },
+  reddit: {
+    name: "Reddit",
+    label: "Post on Reddit",
+    // The first line is the title, the rest is the body.
+    url: (t) => {
+      const [title, ...body] = t.split("\n");
+      return `https://www.reddit.com/submit?type=TEXT&title=${encodeURIComponent(title)}&text=${encodeURIComponent(body.join("\n").trim())}`;
+    },
+    style: { bgcolor: "#FF4500", color: "#fff" },
+    hover: { bgcolor: "#CC3700" },
+  },
 };
 
 export function buttonSx(platform) {

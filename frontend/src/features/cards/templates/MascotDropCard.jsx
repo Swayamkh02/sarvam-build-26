@@ -1,8 +1,7 @@
-import { fonts, palette } from "../../../theme";
+import { fonts } from "../../../theme";
 import { PixelCanvasRenderer } from "../../mascot/engine/PixelCanvasRenderer";
 import { CARD_FORMATS } from "./formats";
-
-export const CARD_SIZE = 1080;
+import { CARD_THEMES } from "./themes";
 
 const METRIC_LABELS = {
   commits: "commits",
@@ -13,7 +12,16 @@ const METRIC_LABELS = {
   files_changed: "files changed",
 };
 
-export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig = {}, cardRef, format = "square" }) {
+export function MascotDropCard({
+  fields,
+  metrics = [],
+  allVerified,
+  mascotConfig = {},
+  cardRef,
+  format = "square",
+  theme = "cyber_neon",
+  options = {},
+}) {
   const {
     mascot = "byte",
     animation = "celebrate",
@@ -21,9 +29,21 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
     size = 200,
   } = mascotConfig;
 
+  const {
+    badgeText,
+    speechBubbleText,
+    author,
+    backgroundPattern = "mesh",
+  } = options;
+
+  const t = CARD_THEMES[theme] || CARD_THEMES.cyber_neon;
   const formatConfig = CARD_FORMATS[format] || CARD_FORMATS.square;
   const isStory = format === "story";
   const isPortrait = format === "portrait";
+  const isLandscape = format === "landscape";
+
+  const headerBadge = badgeText || (isStory ? "INSTAGRAM STORY SHOWCASE" : isLandscape ? "MASCOT SHOWCASE // RELEASE" : "DEVDROP MASCOT SHOWCASE");
+  const speechText = speechBubbleText || (fields.bullets[0] || "Just shipped our latest release! Every commit checks out.");
 
   return (
     <div
@@ -32,9 +52,9 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
         width: formatConfig.width,
         height: formatConfig.height,
         boxSizing: "border-box",
-        padding: isStory ? "80px 56px" : isPortrait ? "68px 52px" : 64,
-        background: `radial-gradient(${isStory ? "1200px 900px" : "1000px 700px"} at 50% 30%, rgba(152,117,255,0.4), transparent 70%), radial-gradient(${isStory ? "1000px 800px" : "800px 500px"} at 50% 90%, rgba(255,118,183,0.3), transparent 70%), #120D22`,
-        color: palette.text,
+        padding: isStory ? "80px 56px" : isLandscape ? "36px 48px" : isPortrait ? "68px 52px" : 64,
+        background: t.bgGradient,
+        color: t.textColor,
         fontFamily: fonts.ui,
         display: "flex",
         flexDirection: "column",
@@ -48,9 +68,9 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
       <div
         style={{
           position: "absolute",
-          inset: isStory ? "32px 24px" : 24,
-          border: `4px dashed ${palette.purple}`,
-          borderRadius: isStory ? 28 : 24,
+          inset: isStory ? "32px 24px" : isLandscape ? "18px 24px" : 24,
+          border: `4px dashed ${t.primary}`,
+          borderRadius: isStory ? 28 : isLandscape ? 16 : 24,
           pointerEvents: "none",
         }}
       />
@@ -61,27 +81,28 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
           display: "inline-flex",
           alignItems: "center",
           gap: 12,
-          padding: isStory ? "12px 32px" : "10px 28px",
-          background: "rgba(255, 118, 183, 0.15)",
-          border: `2px solid ${palette.pink}`,
+          padding: isStory ? "12px 32px" : isLandscape ? "6px 20px" : "10px 28px",
+          background: `${t.secondary}20`,
+          border: `2px solid ${t.secondary}`,
           borderRadius: 999,
           zIndex: 2,
         }}
       >
-        <span style={{ fontFamily: fonts.pixel, fontSize: 16, color: palette.pink }}>★</span>
-        <span style={{ fontFamily: fonts.pixel, fontSize: isStory ? 16 : 14, color: palette.pink, letterSpacing: 2 }}>
-          {isStory ? "INSTAGRAM STORY SHOWCASE" : "DEVDROP MASCOT SHOWCASE"}
+        <span style={{ fontFamily: fonts.pixel, fontSize: isLandscape ? 12 : 16, color: t.secondary }}>★</span>
+        <span style={{ fontFamily: fonts.pixel, fontSize: isStory ? 16 : isLandscape ? 12 : 14, color: t.secondary, letterSpacing: 2 }}>
+          {headerBadge}
         </span>
-        <span style={{ fontFamily: fonts.pixel, fontSize: 16, color: palette.pink }}>★</span>
+        <span style={{ fontFamily: fonts.pixel, fontSize: isLandscape ? 12 : 16, color: t.secondary }}>★</span>
       </div>
 
       {/* Centerpiece: Large Animated Mascot */}
       <div
         style={{
-          marginTop: isStory ? 60 : 36,
+          marginTop: isStory ? 60 : isLandscape ? 16 : 32,
           display: "flex",
-          flexDirection: "column",
+          flexDirection: isLandscape ? "row" : "column",
           alignItems: "center",
+          gap: isLandscape ? 24 : 0,
           zIndex: 3,
         }}
       >
@@ -90,7 +111,7 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
             mascot={mascot}
             animation={animation}
             frameIndex={frameIndex}
-            size={isStory ? size * 1.25 : size}
+            size={isLandscape ? size * 0.65 : isStory ? size * 1.25 : size}
             renderMode="svg"
           />
         </div>
@@ -98,42 +119,42 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
         {/* Arcade Speech Bubble */}
         <div
           style={{
-            marginTop: isStory ? 28 : 20,
-            padding: isStory ? "18px 36px" : "14px 28px",
-            background: palette.canvas,
-            color: palette.ink,
+            marginTop: isLandscape ? 0 : isStory ? 28 : 20,
+            padding: isStory ? "18px 36px" : isLandscape ? "10px 20px" : "14px 28px",
+            background: "#FFFFFF",
+            color: "#120D22",
             borderRadius: 16,
-            maxWidth: isStory ? 760 : 680,
+            maxWidth: isStory ? 760 : isLandscape ? 560 : 680,
             boxShadow: `0 8px 24px rgba(0,0,0,0.4)`,
             position: "relative",
           }}
         >
           <div
             style={{
-              fontSize: isStory ? 30 : 26,
+              fontSize: isStory ? 30 : isLandscape ? 20 : 26,
               fontWeight: 700,
               lineHeight: 1.3,
             }}
           >
-            "{fields.bullets[0] || "Just shipped our latest release! Every commit checks out."}"
+            "{speechText}"
           </div>
         </div>
       </div>
 
       {/* Project Title & Subtitle */}
-      <div style={{ marginTop: isStory ? 48 : 28, zIndex: 2, width: "100%" }}>
+      <div style={{ marginTop: isStory ? 48 : isLandscape ? 16 : 24, zIndex: 2, width: "100%" }}>
         <div
           style={{
-            fontSize: isStory ? 80 : 72,
+            fontSize: isStory ? 80 : isLandscape ? 48 : 72,
             fontWeight: 800,
             lineHeight: 1.05,
-            letterSpacing: "-0.02em",
-            color: "#FFFFFF",
+            letterSpacing: "-0.03em",
+            color: t.textColor,
           }}
         >
           {fields.title}
         </div>
-        <div style={{ marginTop: 10, fontSize: isStory ? 32 : 28, color: palette.lime, fontWeight: 600 }}>
+        <div style={{ marginTop: 8, fontSize: isStory ? 32 : isLandscape ? 20 : 28, color: t.accent, fontWeight: 600 }}>
           {fields.subtitle}
         </div>
       </div>
@@ -145,21 +166,21 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
         <div
           style={{
             display: "flex",
-            gap: 20,
+            gap: 16,
             width: "100%",
-            marginBottom: isStory ? 36 : 24,
+            marginBottom: isStory ? 36 : isLandscape ? 12 : 24,
             zIndex: 2,
             ...(isStory ? { flexDirection: "column" } : {}),
           }}
         >
           {metrics.map((m) => (
             <div
-              key={m.name}
+              key={m.name || m.label}
               style={{
                 flex: 1,
-                padding: isStory ? "20px 28px" : "16px 20px",
+                padding: isStory ? "20px 28px" : isLandscape ? "8px 14px" : "16px 20px",
                 background: "rgba(255, 255, 255, 0.06)",
-                border: `2px solid ${palette.purple}`,
+                border: `2px solid ${t.primary}`,
                 borderRadius: 14,
                 display: isStory ? "flex" : "block",
                 alignItems: isStory ? "center" : undefined,
@@ -169,16 +190,16 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
               <div
                 style={{
                   fontFamily: fonts.mono,
-                  fontSize: isStory ? 44 : 46,
+                  fontSize: isStory ? 44 : isLandscape ? 30 : 46,
                   fontWeight: 700,
-                  color: palette.lime,
+                  color: t.accent,
                   lineHeight: 1,
                 }}
               >
                 {m.value}
               </div>
-              <div style={{ fontSize: isStory ? 22 : 18, color: palette.textMuted, marginTop: isStory ? 0 : 4 }}>
-                {METRIC_LABELS[m.name] || m.name}
+              <div style={{ fontSize: isStory ? 22 : isLandscape ? 14 : 18, color: t.textMuted, marginTop: isStory ? 0 : 4 }}>
+                {m.label || METRIC_LABELS[m.name] || m.name}
               </div>
             </div>
           ))}
@@ -201,16 +222,22 @@ export function MascotDropCard({ fields, metrics = [], allVerified, mascotConfig
             key={tag}
             style={{
               fontFamily: fonts.mono,
-              fontSize: 20,
-              padding: "6px 18px",
+              fontSize: isLandscape ? 16 : 20,
+              padding: isLandscape ? "4px 14px" : "6px 18px",
               borderRadius: 999,
-              background: palette.surfaceHigh,
-              color: palette.blue,
+              background: "rgba(255,255,255,0.08)",
+              color: t.highlight,
             }}
           >
             #{tag}
           </span>
         ))}
+
+        {author?.enabled && author.handle && (
+          <span style={{ fontFamily: fonts.mono, fontSize: isLandscape ? 16 : 18, color: t.textMuted, marginLeft: 12 }}>
+            by {author.handle.startsWith("@") ? author.handle : `@${author.handle}`}
+          </span>
+        )}
       </div>
     </div>
   );

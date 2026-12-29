@@ -2,13 +2,25 @@ import { AppBar, Box, Button, Chip, Tab, Tabs, Toolbar, Typography } from "@mui/
 import { Sparkles } from "lucide-react";
 import { fonts, palette } from "../theme";
 
-export function TopBar({ view, hasDrop, onNavigate, mockMode }) {
+const SERVICE_LABEL = {
+  ingest: "GitHub data",
+  chat: "post writing",
+  prism: "claim checks",
+  translate: "translation",
+  stt: "voice notes",
+  tts: "narration",
+};
+
+export function TopBar({ view, onNavigate, mockMode, liveServices = [] }) {
+  const partlyLive = mockMode && liveServices.length > 0;
   return (
     <>
       {mockMode && (
         <Box sx={{ bgcolor: palette.blue, color: palette.ink, textAlign: "center", py: 0.5, px: 2 }}>
           <Typography variant="caption" sx={{ fontWeight: 600 }}>
-            Demo mode: sample repo and recorded AI responses. No live calls are made.
+            {partlyLive
+              ? `Partly live: ${liveServices.map((s) => SERVICE_LABEL[s]).join(", ")} run for real. The rest is sample data.`
+              : "Demo mode: sample repo and recorded AI responses. No live calls are made."}
           </Typography>
         </Box>
       )}
@@ -28,7 +40,7 @@ export function TopBar({ view, hasDrop, onNavigate, mockMode }) {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              onNavigate("create");
+              onNavigate("home");
             }}
             sx={{
               fontFamily: fonts.pixel,
@@ -57,17 +69,16 @@ export function TopBar({ view, hasDrop, onNavigate, mockMode }) {
             }}
             aria-label="Navigation Tabs"
           >
+            <Tab value="home" label="Home" />
             <Tab value="create" label="Create" />
-            <Tab value="editor" label="Editor" disabled={!hasDrop} />
-            <Tab value="card" label="Card Studio" />
-            <Tab value="mascot" label="Mascot Studio" />
+            <Tab value="mascot" label="Mascot Lab" />
           </Tabs>
 
           <Box sx={{ flexGrow: 1 }} />
           {mockMode && (
             <Chip
               size="small"
-              label="DEMO"
+              label={partlyLive ? "PARTLY LIVE" : "DEMO"}
               sx={{ fontFamily: fonts.pixel, fontSize: 9, bgcolor: palette.surfaceHigh }}
             />
           )}
@@ -76,7 +87,9 @@ export function TopBar({ view, hasDrop, onNavigate, mockMode }) {
             startIcon={<Sparkles size={16} />}
             onClick={() => onNavigate("create")}
             sx={{
-              background: `linear-gradient(90deg, ${palette.purple}, ${palette.pink})`,
+              bgcolor: palette.purple,
+              boxShadow: "none",
+              "&:hover": { bgcolor: palette.purple, filter: "brightness(1.12)", boxShadow: "none" },
               color: "#fff",
               px: 2.5,
               whiteSpace: "nowrap",

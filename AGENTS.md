@@ -19,7 +19,7 @@ Detailed plan (local only, git-ignored): `docs/PLAN.md`.
 1. **Docs live in `/docs`.** All plans, design notes and other markdown go there. Only `README.md` and `AGENTS.md` stay at the repo root. `/docs` is git-ignored (local only, never pushed).
 2. **Keep this file current.** Update AGENTS.md in the same change whenever the architecture changes or a feature is added/removed. Keep entries brief and factual.
 3. **No secrets in code or git.** `SARVAM_API_KEY` (and optional `GITHUB_TOKEN`) come from the environment (`.env`, git-ignored). Never print or log them. All Sarvam calls go through the backend, never the frontend.
-4. **Credits are limited (1,000).** Develop in `MOCK_MODE=true`. Make live Sarvam calls sparingly: short prompts, small `max_tokens`, the minimum number of calls to verify something.
+4. **Credits are limited (1,000).** Develop in `MOCK_MODE=true`. Make live Sarvam calls sparingly: short prompts, small `max_tokens`, the minimum number of calls to verify something. To go live one service at a time, keep `MOCK_MODE=true` and list services in `LIVE_SERVICES` (`ingest,chat,prism,translate,stt,tts`); `Settings.is_mock(service)` decides per call.
 5. **Minimal changes.** No extra dependencies or scaffolding beyond what a feature needs. Update `requirements.txt` and the README env table when you add config.
 6. **Sarvam docs first.** Before writing or changing code that calls Sarvam, read https://docs.sarvam.ai/api/developer-tools/build-with-ai.md and look up every endpoint, parameter and model ID in the docs (append `.md` to a page URL). Don't rely on memory. Never use deprecated models (`saaras:v3`, `sarvam-m`, `sarvam-30b`).
 7. **Scope discipline.** Build only what `docs/PLAN.md` lists as MVP. Cut list is binding.
@@ -45,7 +45,8 @@ Chosen for DevDrop (can be revisited if a feature needs it):
 | `app/services/sarvam_client.py` | `SarvamClient`: chat (v2, JSON schema), Prism decisions, STT, translate, TTS. Mock-aware |
 | `app/services/github_service.py` | Repo ingest to facts + stats (5 GitHub calls, 10-min in-memory cache) |
 | `app/services/claims.py` | Claim extraction + verification (metrics by code, others via Prism) |
-| `app/services/drops.py` | Post generation, shorten/expand/tone. The same generate call also returns the card text (`CardContent`); `build_card()` keeps only highlights backed by verified/user-stated claims, rejects invented numbers and falls back to checked claims, never filler |
+| `app/services/cards.py` | `design_card`: one chat call that recommends the card template/theme/format/mascot and writes title, tagline, 3 highlights, badge, speech bubble, metric labels and an Instagram caption from the checked claims. Stat values come from code, bullets may not add numbers |
+| `app/services/drops.py` | Post generation, shorten/expand/tone/adapt (rewrite for the other platform). Per-platform style rules (`PLATFORM_RULES`), story angles and a style example drive the prompt; the model returns `paragraphs` + `hashtags` and `assemble_post()` builds the text (so LinkedIn always gets hook, short paragraphs, hashtags; X stays under 280). The same generate call also returns the card text (`CardContent`); `build_card()` keeps only highlights backed by verified/user-stated claims, rejects invented numbers and falls back to checked claims, never filler |
 | `app/services/localize.py` | Voice note, translation (chunked ≤1000 chars, number check), narration |
 | `app/services/mock_fixtures.py` | Deterministic data when `MOCK_MODE=true` (sample repo `demo/pixel-notes`) |
 | `app/cli.py` | `python -m app.cli "prompt"` |
@@ -53,7 +54,8 @@ Chosen for DevDrop (can be revisited if a feature needs it):
 
 Create page (`features/create/`): `CreateDrop.jsx` (hero command bar, repo suggestions, validation), `Pickers.jsx` (story/platform tiles, language chips: up to 2 target languages), `ShapeDialog.jsx` (popup holding story, platform, languages and voice note, opened from the summary row under the command bar), `HeroMascot.jsx` (hidden on phones), `GenerationProgress.jsx` (Patch thinking plus real ingest summary), `VoiceRecorder.jsx`. Recent repos are kept in `localStorage` (`storage.js`). Saved drops show as capsule cards at the bottom of the same screen (the hero fills the viewport on desktop). The floating `MascotCompanion` is hidden on the create view.
 
-Editor (`features/editor/`): two columns from 1100px (composer + brief `ClaimsPanel` strip | sticky `PreviewPanel`), stacked below. `PreviewPanel` merges translate and listen: language tabs (English, picked languages, "+ Language"), Natural/Code-mixed toggle, platform mock (`PostPreview`: dark X with over-280 highlight, light LinkedIn), flat "Post on X/LinkedIn" button (opens the intent/composer URL and also copies the text), Copy text, and `VoiceNote` (Bulbul narration of the text on screen in that language, with play and Download of the audio file). Clicking Post runs `ShareGate`: if any claim isn't verified (or the post changed since the last check) a popup lists them with Re-verify, Go back and edit, Post anyway.
+Pages: Home (`features/home/`, product pitch) → Create (`features/create/`, the form; once a drop exists the same page shows Editor and Card Studio stacked, no tabs) + Mascot Lab. Platforms: LinkedIn, X, Threads, Bluesky, Reddit (limits in `POST_LIMITS`, share links in `editor/share.js`). Card Studio has a "Design with AI" button (`/api/cards/design`). Posts never quote commit/PR/file counts; the developer's own words (voice or text) are the main message.
+Editor (`features/editor/`): the platform toggle rewrites the post for that platform (`adapt`); Shorten/Expand/Tone/adapt re-check claims automatically and Undo restores post, platform and claims. Two columns from 1100px (composer + brief `ClaimsPanel` strip | sticky `PreviewPanel`), stacked below. `PreviewPanel` merges translate and listen: language tabs (English, picked languages, "+ Language"), Natural/Code-mixed toggle, platform mock (`PostPreview`: dark X with over-280 highlight, light LinkedIn), flat "Post on X/LinkedIn" button (opens the intent/composer URL and also copies the text), Copy text, and `VoiceNote` (Bulbul narration of the text on screen in that language, with play and Download of the audio file). Clicking Post runs `ShareGate`: if any claim isn't verified (or the post changed since the last check) a popup lists them with Re-verify, Go back and edit, Post anyway.
 
 Mascot & Studio: `features/mascot/engine` contains the pixel art frame matrix sequences, `PixelCanvasRenderer` (crisp Canvas 2D/SVG/sprite-sheet), `useSpriteAnimation` controller, `gsapTimelines`, and `MascotStudio.jsx`. `features/cards/templates` provides 5 card templates (Achievement Drop, Build Spotlight, Dev Diary, Tech Bento, Mascot Drop).
 
@@ -63,7 +65,7 @@ Card Studio (`features/cards/CardStudio.jsx`): fields start from `drop.card` (ge
 
 | Product | Model | Endpoint | Used for | Key limit |
 |---|---|---|---|---|
-| Sarvam 105B chat | `sarvam-105b` | `POST /v2/chat/completions` (v1 is legacy; `reasoning_effort: null` to disable thinking) | Post generation, claim extraction, shorten/expand/tone | 128K ctx |
+| Sarvam 105B chat | `sarvam-105b-conversations` | `POST /v2/chat/completions` (v1 is legacy; this variant has reasoning always off. On plain `sarvam-105b`, `reasoning_effort: null` does not disable thinking and strict `json_schema` returns placeholders) | Post generation, claim extraction, shorten/expand/tone | 32K ctx |
 | Saaras v4 STT | `saaras:v4` | `POST /speech-to-text` (multipart) | Voice note → context | 30 s per request |
 | Mayura translate | `mayura:v1` | `POST /translate` | Post → Indian languages (`modern-colloquial` / `code-mixed`) | 1000 chars per request |
 | Bulbul v4 Flash TTS | `bulbul:v4-flash` | `POST /text-to-speech` (base64 in `audios[0]`) | Audio narration | 2500 chars; always pass `speaker` |
@@ -75,7 +77,7 @@ Card Studio (`features/cards/CardStudio.jsx`): fields start from `drop.card` (ge
 ## Current status
 
 - Backend MVP and frontend (Create, Editor, Card Studio) work end to end in mock mode, verified with a headless-browser run and PNG export.
-- Live Sarvam calls are not yet exercised (no key used in dev): run one live pass per feature before the demo.
+- Live so far: GitHub ingest and chat (generate, transform, claim extraction) verified against two test repos (`Swayamkh02/devdrop-test-notes`, `devdrop-test-weather`). Prism, translate, STT, TTS not yet run live; go live one by one via `LIVE_SERVICES`.
 - Not done: deploy, public-link credit protection, voice recorder check in a real browser, Spotlight/Bento cards.
 
 ## Changelog
